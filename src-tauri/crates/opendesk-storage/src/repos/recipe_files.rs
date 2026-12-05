@@ -2,7 +2,6 @@ use crate::error::AppResult;
 use sqlx::{FromRow, SqlitePool};
 use std::collections::HashMap;
 
-#[allow(dead_code)]
 #[derive(Debug, Clone, FromRow)]
 pub struct RecipeFileState {
     pub recipe_id: String,
@@ -104,7 +103,6 @@ pub async fn update_status_by_run(pool: &SqlitePool, run_id: &str, status: &str)
     Ok(())
 }
 
-#[allow(dead_code)]
 pub async fn delete_for_recipe(pool: &SqlitePool, recipe_id: &str) -> AppResult<()> {
     sqlx::query("DELETE FROM recipe_file_state WHERE recipe_id = ?")
         .bind(recipe_id)

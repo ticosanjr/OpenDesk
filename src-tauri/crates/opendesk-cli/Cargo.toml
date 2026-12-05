@@ -9,5 +9,3 @@ path = "src/main.rs"
 
 [dependencies]
 opendesk = { path = "../..", default-features = false }
-opendesk-storage = { path = "../opendesk-storage" }
-tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }

@@ -1121,21 +1121,20 @@ checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 
 [[package]]
 name = "const-random"
-version = "0.1.18"
+version = "0.1.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "87e00182fe74b066627d63b85fd550ac2998d4b0bd86bfed477a0ae4c7c71359"
+checksum = "d38d4bb3e79c716fd0330d8da84171b0135e59e01076e99f22b75a64c56e952c"
 dependencies = [
  "const-random-macro",
 ]
 
 [[package]]
 name = "const-random-macro"
-version = "0.1.16"
+version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9d839f2a20b0aee515dc581a6172f2321f96cab76c1a38a4c584a194955390e"
+checksum = "d66bb491e9fc48cb3fed9d57df886880a751d540d645ebc86b6d9d35b8fa8457"
 dependencies = [
- "getrandom 0.2.17",
- "once_cell",
+ "getrandom 0.4.3",
  "tiny-keccak",
 ]
 
@@ -5053,19 +5052,15 @@ dependencies = [
  "calamine",
  "chrono",
  "chrono-tz",
- "croner",
  "directories",
- "ed25519-dalek",
  "feed-rs",
  "futures-util",
  "hmac 0.13.0",
  "html-escape",
  "html2text",
- "hyper 1.12.0",
  "hyper-util",
  "iana-time-zone",
  "include_dir",
- "jsonc-parser",
  "jsonschema",
  "lettre",
  "libc",
@@ -5073,7 +5068,6 @@ dependencies = [
  "native-tls",
  "notify",
  "notify-debouncer-full",
- "open",
  "opendesk-channels",
  "opendesk-domain",
  "opendesk-engine",
@@ -5081,7 +5075,6 @@ dependencies = [
  "opendesk-mcp",
  "opendesk-recipes",
  "opendesk-storage",
- "p256 0.13.2",
  "pdf-extract",
  "pulldown-cmark",
  "rand 0.8.8",
@@ -5091,16 +5084,13 @@ dependencies = [
  "rustls",
  "rustls-pemfile",
  "scraper",
- "secrecy",
  "semver",
  "serde",
  "serde_json",
  "serde_json_path",
  "serde_yaml",
  "sha2 0.11.1",
- "similar",
  "sqlx",
- "tar",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -5119,14 +5109,11 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
- "unicode-normalization",
  "urlencoding",
  "uuid",
  "walkdir",
- "web-push",
  "webauthn-rs",
  "zip",
- "zstd 0.13.5",
 ]
 
 [[package]]
@@ -5137,7 +5124,6 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "futures-util",
- "hmac 0.12.1",
  "lettre",
  "opendesk-domain",
  "opendesk-engine",
@@ -5161,8 +5147,6 @@ name = "opendesk-cli"
 version = "1.10.0"
 dependencies = [
  "opendesk",
- "opendesk-storage",
- "tokio",
 ]
 
 [[package]]
@@ -5307,7 +5291,6 @@ dependencies = [
  "rand 0.8.8",
  "serde",
  "serde_json",
- "serde_yaml",
  "sha2 0.11.1",
  "sqlx",
  "tempfile",
@@ -6939,15 +6922,6 @@ dependencies = [
  "der 0.4.5",
  "pem 0.8.3",
  "thiserror 1.0.69",
-]
-
-[[package]]
-name = "secrecy"
-version = "0.10.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e891af845473308773346dc847b2c23ee78fe442e0472ac50e22a18a93d3ae5a"
-dependencies = [
- "zeroize",
 ]
 
 [[package]]

@@ -95,5 +95,4 @@ async fn send_json(socket: &mut WebSocket, envelope: &WsEnvelope) -> Result<(), 
         .map_err(|_| ())
 }
 
-#[allow(dead_code)]
 pub fn _assert_send(_: AppResult<()>) {}

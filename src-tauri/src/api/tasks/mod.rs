@@ -17,23 +17,15 @@ mod transition;
 
 pub(crate) use task_dispatch::{dispatch_task_internal, dispatch_task_with_session};
 
-#[allow(unused_imports)]
 pub use crud::{
-    MoveBody, TaskQuery, create_task, delete_task, get_task, list_tasks, move_task, session_packet,
-    update_task,
+    create_task, delete_task, get_task, list_tasks, move_task, session_packet, update_task,
 };
 pub use diagnostics::task_diagnostics;
-#[allow(unused_imports)]
-pub use dispatch::{
-    DispatchBody, SwarmBody, approve_plan, dispatch_task, retry_other_model, swarm_task,
-};
-#[allow(unused_imports)]
-pub use fork::{ForkBody, fork_from_run, fork_task};
-#[allow(unused_imports)]
-pub use memory::{MemoryBody, MemoryQuery, delete_task_memory, get_task_memory, post_task_memory};
+pub use dispatch::{DispatchBody, approve_plan, dispatch_task, retry_other_model, swarm_task};
+pub use fork::{fork_from_run, fork_task};
+pub use memory::{delete_task_memory, get_task_memory, post_task_memory};
 pub use messages::{list_task_messages, post_task_message};
-#[allow(unused_imports)]
-pub use transition::{HoldBody, TransitionBody, hold_task, transition_task};
+pub use transition::{hold_task, transition_task};
 
 pub async fn resolve_workspace_id(state: &AppState, requested: Option<&str>) -> AppResult<String> {
     if let Some(id) = requested {

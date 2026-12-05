@@ -240,7 +240,6 @@ pub async fn ensure_for_task(
     Ok(true)
 }
 
-#[allow(dead_code)]
 pub fn instructions(tags: &[String]) -> String {
     let allowlist = allowlist_from_tags(tags);
     let allow_line = if allowlist.is_empty() {

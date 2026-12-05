@@ -114,7 +114,6 @@ impl ConfigWatcher {
         }
     }
 
-    #[allow(dead_code)]
     pub fn watched(&self) -> &[PathBuf] {
         &self.watched
     }

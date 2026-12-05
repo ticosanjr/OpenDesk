@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 /// All OpenDesk-owned directories. None of these replace native OpenCode files:
 /// configuration always lives in `~/.config/opencode` and in each workspace.
 /// Some paths are consumed by the watcher, backups and artifact store in later phases.
-#[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub struct AppPaths {
     pub data_dir: PathBuf,

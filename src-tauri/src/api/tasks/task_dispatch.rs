@@ -190,7 +190,7 @@ fn opendesk_agent_available(workspace_root: &std::path::Path) -> bool {
     })
 }
 
-#[allow(dead_code)]
+#[cfg(test)]
 pub(crate) fn care_instructions(care: &str) -> &'static str {
     match care {
         "quick" => {

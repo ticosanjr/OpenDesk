@@ -116,7 +116,6 @@ impl DaemonManager {
         client.agents(directory).await
     }
 
-    #[allow(dead_code)]
     pub async fn set_active_jobs(&self, active_jobs: usize) {
         let changed = {
             let mut inner = self.inner.write().await;

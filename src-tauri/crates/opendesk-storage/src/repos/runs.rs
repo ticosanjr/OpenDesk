@@ -277,7 +277,6 @@ pub async fn finish(
     Ok(())
 }
 
-#[allow(dead_code)]
 pub async fn set_log_path(pool: &SqlitePool, id: &str, log_path: &str) -> AppResult<()> {
     sqlx::query("UPDATE task_runs SET log_path = ? WHERE id = ?")
         .bind(log_path)
@@ -306,7 +305,6 @@ pub async fn set_error(
     Ok(())
 }
 
-#[allow(dead_code)]
 pub async fn set_schedule_id(pool: &SqlitePool, id: &str, schedule_id: &str) -> AppResult<()> {
     sqlx::query("UPDATE task_runs SET schedule_id = ? WHERE id = ?")
         .bind(schedule_id)
@@ -352,7 +350,6 @@ pub async fn recover_running(pool: &SqlitePool) -> AppResult<u64> {
     Ok(result.rows_affected())
 }
 
-#[allow(dead_code)]
 pub async fn count_for_task(pool: &SqlitePool, task_id: &str) -> AppResult<i64> {
     Ok(
         sqlx::query_scalar("SELECT COUNT(*) FROM task_runs WHERE task_id = ?")

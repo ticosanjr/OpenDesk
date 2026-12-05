@@ -18,10 +18,9 @@ use std::{future::Future, pin::Pin, sync::Arc};
 // Host code keeps calling `crate::integrations::signal::X`; the modules below
 // re-export the channels implementation verbatim. `allowed`, `parse_incoming`
 // and `signal_path` are only used inside the channels bridge now.
-#[allow(unused_imports)]
 pub use opendesk_channels::signal::{
-    IncomingSignal, SignalConfig, SignalStatus, allowed, default_cli_path, detect_cli, load,
-    parse_incoming, save, send_text, send_with_attachments, signal_path,
+    IncomingSignal, SignalConfig, SignalStatus, default_cli_path, detect_cli, load, save,
+    send_text, send_with_attachments,
 };
 
 pub async fn status(state: &AppState) -> SignalStatus {

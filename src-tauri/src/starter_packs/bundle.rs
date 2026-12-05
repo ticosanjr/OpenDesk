@@ -6,11 +6,11 @@ use include_dir::Dir;
 use sha2::{Digest, Sha256};
 
 use crate::error::{AppError, AppResult};
-use opendesk_engine::config_sync::paths::StudioPaths;
 
+#[cfg(test)]
+use super::plan::{planned_for, planned_routines};
 use super::{
     BUNDLE,
-    plan::{planned_for, planned_routines},
     types::{CatalogFile, PackManifest},
 };
 
@@ -100,7 +100,7 @@ pub(super) fn collect_dir(
 }
 
 /// Validate every bundled pack. Used by tests and by the release gate.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn validate_bundle() -> AppResult<Vec<String>> {
     let catalog = catalog()?;
     let mut issues = Vec::new();
@@ -127,9 +127,4 @@ pub fn validate_bundle() -> AppResult<Vec<String>> {
     } else {
         Err(AppError::Internal(issues.join("; ")))
     }
-}
-
-#[allow(dead_code)]
-pub fn studio_paths(root: &Path) -> StudioPaths {
-    StudioPaths::new(Some(root.to_path_buf()))
 }

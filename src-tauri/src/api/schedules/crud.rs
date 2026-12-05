@@ -205,5 +205,4 @@ pub async fn set_schedule_active(
     Ok(Json(schedule))
 }
 
-#[allow(dead_code)]
 fn _error(_: AppError) {}

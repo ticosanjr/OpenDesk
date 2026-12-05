@@ -87,12 +87,10 @@ impl StudioPaths {
         Ok(())
     }
 
-    #[allow(dead_code)]
     pub fn workspace_output_dir(&self) -> Option<PathBuf> {
         self.workspace_root.as_ref().map(|root| root.join("output"))
     }
 
-    #[allow(dead_code)]
     pub fn contains(&self, scope: &str, path: &Path) -> AppResult<bool> {
         let base = self.opencode_dir(scope)?;
         let base = std::fs::canonicalize(&base).unwrap_or(base);

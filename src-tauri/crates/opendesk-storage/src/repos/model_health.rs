@@ -114,7 +114,6 @@ pub async fn cooling(pool: &SqlitePool, hours: i64) -> AppResult<Vec<String>> {
         .collect())
 }
 
-#[allow(dead_code)]
 pub async fn clear(pool: &SqlitePool) -> AppResult<()> {
     sqlx::query("DELETE FROM model_health")
         .execute(pool)

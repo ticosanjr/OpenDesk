@@ -98,28 +98,3 @@ pub async fn handle_reply(
     .await?;
     Ok(true)
 }
-
-#[allow(dead_code)]
-pub async fn send_ack(
-    ctx: &RecipeContext,
-    workspace_id: &str,
-    subject: &str,
-    message: &str,
-) -> AppResult<()> {
-    let workspace = opendesk_storage::repos::workspaces::get(&ctx.pool, workspace_id).await?;
-    let Some(to) = workspace.default_email_recipient else {
-        return Ok(());
-    };
-    let Some(config) = smtp_mailer::load_config(&ctx.pool, &ctx.secrets, workspace_id).await?
-    else {
-        return Ok(());
-    };
-    let html = format!(
-        "<html><body><pre>{}</pre></body></html>",
-        html_escape::encode_text(message)
-    );
-    smtp_mailer::send_email(&config, &to, &format!("[OD-ACK] {subject}"), html, vec![])
-        .await
-        .map_err(|error| AppError::Daemon(format!("HITL ACK: {error:#}")))?;
-    Ok(())
-}

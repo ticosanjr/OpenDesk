@@ -8,19 +8,12 @@ mod save;
 mod search;
 
 pub use archive::{ArchiveEntry, archive, archive_entries};
-#[allow(unused_imports)]
-pub use list::{FileEntry, tree};
+pub use list::tree;
 pub use media::media;
-#[allow(unused_imports)]
-pub use paths::FileQuery;
-#[allow(unused_imports)]
-pub use raw::{RawChunk, raw, read_raw};
-#[allow(unused_imports)]
-pub use read::{FileContent, content};
-#[allow(unused_imports)]
-pub use save::{SaveBytesBody, SaveFileBody, save_bytes, save_file, save_to_destination};
-#[allow(unused_imports)]
-pub use search::{FileSearchResult, invalidate_search_index, search};
+pub use raw::{raw, read_raw};
+pub use read::content;
+pub use save::{save_bytes, save_file, save_to_destination};
+pub use search::{invalidate_search_index, search};
 
 #[cfg(test)]
 #[path = "../files_tests.rs"]

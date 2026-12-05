@@ -118,24 +118,6 @@ pub fn atomic_copy(source: &Path, target: &Path) -> AppResult<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
-pub fn atomic_write(target: &Path, bytes: &[u8]) -> AppResult<()> {
-    let parent = target.parent().unwrap_or_else(|| Path::new("."));
-    std::fs::create_dir_all(parent)?;
-    let file_name = target
-        .file_name()
-        .and_then(|value| value.to_str())
-        .unwrap_or("file");
-    let temporary = parent.join(format!(".tmp_{file_name}"));
-    {
-        let mut file = std::fs::File::create(&temporary)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-    }
-    std::fs::rename(&temporary, target)?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

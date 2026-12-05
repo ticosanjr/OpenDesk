@@ -228,7 +228,6 @@ impl EventBus {
         self.tx.subscribe()
     }
 
-    #[allow(dead_code)]
     pub fn sender(&self) -> broadcast::Sender<WsEnvelope> {
         self.tx.clone()
     }

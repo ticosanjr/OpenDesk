@@ -15,7 +15,6 @@ use std::path::Path;
 pub struct MetaBuildRequest {
     pub prompt: String,
     #[serde(default)]
-    #[allow(dead_code)]
     pub scope: Option<String>,
 }
 

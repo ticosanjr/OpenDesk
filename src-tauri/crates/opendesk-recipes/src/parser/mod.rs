@@ -329,7 +329,6 @@ impl Recipe {
         })
     }
 
-    #[allow(dead_code)]
     pub fn step_count(&self) -> usize {
         self.steps().count()
     }

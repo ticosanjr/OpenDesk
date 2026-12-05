@@ -66,7 +66,6 @@ impl IoBus {
         }
     }
 
-    #[allow(dead_code)]
     pub fn running(&self) -> usize {
         self.tasks
             .lock()

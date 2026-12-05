@@ -18,11 +18,9 @@ pub struct Worker {
     pub endpoint: String,
     pub capabilities_json: String,
     pub status: String,
-    #[allow(dead_code)]
     pub token_hash: Option<String>,
     pub last_seen_at: Option<String>,
     pub created_at: String,
-    #[allow(dead_code)]
     pub updated_at: String,
 }
 

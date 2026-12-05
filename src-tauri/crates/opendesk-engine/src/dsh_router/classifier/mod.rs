@@ -66,7 +66,6 @@ pub struct RouterInput<'a> {
     pub budget_daily_pct: f64,
 }
 
-#[allow(unused_assignments)]
 pub fn classify(input: &RouterInput<'_>) -> RouterDecision {
     let complexity = estimate_complexity(input);
     let mode = input.execution_mode.to_uppercase();
@@ -92,15 +91,15 @@ pub fn classify(input: &RouterInput<'_>) -> RouterDecision {
         }
     };
 
-    let mut selected_agent = "build".to_string();
+    let mut selected_agent;
     let default_model = input
         .default_model
         .map(str::trim)
         .filter(|value| !value.is_empty());
-    let mut selected_model = default_model.unwrap_or_default().to_string();
-    let mut origin = "DEFAULT".to_string();
-    let mut effort = "medium".to_string();
-    let mut rationale = String::new();
+    let mut selected_model;
+    let mut origin;
+    let effort;
+    let mut rationale;
     let mut requires_plan_approval = mode == "PLAN_THEN_BUILD";
     let mut audit_after_build = false;
     let mut policy_applied = input.policy.to_string();

@@ -30,7 +30,6 @@ mod tests;
 
 pub struct CronEngine {
     pool: SqlitePool,
-    #[allow(dead_code)]
     paths: AppPaths,
     events: EventBus,
     queue: Arc<QueueManager>,

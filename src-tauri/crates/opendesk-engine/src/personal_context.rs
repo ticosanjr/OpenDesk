@@ -151,7 +151,6 @@ pub async fn render_body_for(
     Ok(text.trim_end().to_string())
 }
 
-#[allow(dead_code)]
 pub async fn render(pool: &SqlitePool, workspace_id: &str) -> AppResult<String> {
     let body = render_body(pool, workspace_id).await?;
     if body.is_empty() {

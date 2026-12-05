@@ -18,8 +18,6 @@ pub mod ssrf;
 pub mod tools;
 
 pub use ingestion::ingest;
-#[allow(unused_imports)]
-pub use output::load_run_output;
 pub use output::{RunArtifact, RunOutput, run_sinks};
 pub use secrets::{
     WEBHOOK_SECRET_NAMESPACE, drop_webhook_secret, ensure_webhook_secret,

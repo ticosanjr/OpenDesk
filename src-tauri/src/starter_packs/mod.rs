@@ -29,20 +29,17 @@ use bundle::{catalog, load_manifest};
 #[cfg(test)]
 use plan::planned_for;
 
-#[allow(unused_imports)]
-pub use bundle::{studio_paths, validate_bundle};
+#[cfg(test)]
+pub use bundle::validate_bundle;
 pub use install::{install, install_item, preview};
 pub use registry::{detail, items, list};
 pub use transfer::{
     PackTransfer, export as export_pack, import as import_pack, validate as validate_pack,
 };
-#[allow(unused_imports)]
 pub use types::{
-    CatalogFile, Category, InstallPlan, InstallResult, ItemInstallResult, PackContents, PackCounts,
-    PackDetail, PackExample, PackHealth, PackItem, PackManifest, PackSummary, PlanFile,
-    PlanRoutine, Requires, UninstallResult, WorkspaceTemplate,
+    InstallPlan, InstallResult, ItemInstallResult, PackDetail, PackItem, PackManifest,
+    UninstallResult, WorkspaceTemplate,
 };
-#[allow(unused_imports)]
 pub use workspace::{
     TemplateResult, create_from_template, ensure_default_factory_workspace, install_base_pack,
     templates, uninstall,

@@ -19,7 +19,6 @@ mod recipe_dispatcher;
 mod recipes;
 mod repair_db;
 mod run_notifier;
-#[allow(dead_code)]
 mod session_context;
 mod shell_queue_ports;
 #[cfg(feature = "desktop")]

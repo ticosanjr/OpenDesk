@@ -221,7 +221,6 @@ pub async fn latest_for_path(
         .await?)
 }
 
-#[allow(dead_code)]
 pub async fn count_for_task(pool: &SqlitePool, task_id: &str) -> AppResult<i64> {
     Ok(
         sqlx::query_scalar("SELECT COUNT(*) FROM artifacts_provenance WHERE task_id = ?")
