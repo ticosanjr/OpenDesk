@@ -45,17 +45,3 @@ export function LoadingState({
     </div>
   );
 }
-
-/** Inline shimmer bar for headers and toolbars. */
-export function LoadingBar({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "relative block h-1 w-full overflow-hidden rounded-full bg-zinc-900",
-        className,
-      )}
-    >
-      <span className="absolute inset-y-0 w-1/3 animate-[loading_1.2s_ease-in-out_infinite] rounded-full bg-blue-500/70" />
-    </span>
-  );
-}

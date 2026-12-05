@@ -1,5 +1,5 @@
 import type { FavoriteKind } from "@/lib/favorites";
-import type { PackSummary, WorkspaceTemplate } from "@/components/packs/pack-types";
+import type { PackSummary, WorkspaceTemplate } from "@/lib/types";
 
 const ONBOARDING_KEY = "opendesk.starter-packs.onboarding-dismissed";
 

@@ -10,7 +10,7 @@ import type {
   PackItem,
   PackSummary,
   WorkspaceTemplate,
-} from "@/components/packs/pack-types";
+} from "@/lib/types";
 
 export async function fetchStarterPackCatalog(workspaceId: string | null) {
   const suffix = workspaceId

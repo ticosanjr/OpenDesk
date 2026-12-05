@@ -21,7 +21,7 @@ describe("HITL helpers", () => {
 
   it("explains consequences using the next step and timeout policy", () => {
     const consequences = hitlConsequences({
-      interaction_type: "BINARY_GATE",
+      interaction_type: "APPROVAL",
       on_timeout: "PAUSE_AND_ALERT",
       context_json: '{"next_step":"Build"}',
     });
@@ -30,18 +30,17 @@ describe("HITL helpers", () => {
     expect(consequences.timeout).toContain("pausa");
   });
 
-  it("covers acknowledge and timeout policies", () => {
-    const acknowledge = hitlConsequences({
-      interaction_type: "ACKNOWLEDGE",
+  it("covers timeout policies", () => {
+    const automatic = hitlConsequences({
+      interaction_type: "APPROVAL",
       on_timeout: "AUTO_APPROVE",
       context_json: null,
     });
-    expect(acknowledge.approve).toContain("ciência");
-    expect(acknowledge.reject).toContain("não interrompe");
-    expect(acknowledge.timeout).toContain("aprova automaticamente");
+    expect(automatic.approve).toContain("a próxima etapa");
+    expect(automatic.timeout).toContain("aprova automaticamente");
 
     const rejected = hitlConsequences({
-      interaction_type: "BINARY_GATE",
+      interaction_type: "APPROVAL",
       on_timeout: "AUTO_REJECT",
       context_json: '{"next_step":"  "}',
     });

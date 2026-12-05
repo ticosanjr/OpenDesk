@@ -242,7 +242,7 @@ describe("websocket event reducer", () => {
         run_id: "rr1",
         workspace_id: "ws",
         checkpoint_id: "h1",
-        interaction_type: "BINARY_GATE",
+        interaction_type: "APPROVAL",
       },
     });
     expect(useAppStore.getState().lastRecipeEvent).toBe(1);

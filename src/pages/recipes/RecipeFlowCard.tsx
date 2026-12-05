@@ -1,5 +1,5 @@
 import { GitBranch, Play, Sparkles, Trash2 } from "lucide-react";
-import type { Dictionary } from "@/components/recipes/recipe-editors";
+import type { Dictionary } from "@/lib/types";
 import { DagFlowEditor } from "@/components/recipes/editors/DagFlowEditor";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { commit, normalizeFlow } from "./recipe-editor-model";
-import type { Dictionary } from "../recipe-types";
+import type { Dictionary } from "@/lib/types";
 
 describe("recipe editor DAG round-trip", () => {
   it("preserves all nine node types and unknown fields", () => {
@@ -13,7 +13,7 @@ describe("recipe editor DAG round-trip", () => {
         { type: "recipe_call", id: "c1", recipe: "outra", with: {} },
         { type: "loop", id: "l1", max_iterations: 2, flow: [] },
         { type: "switch", id: "sw1", cases: [], default: [] },
-        { type: "hitl", id: "h1", interaction_type: "BINARY_GATE" },
+        { type: "hitl", id: "h1", interaction_type: "APPROVAL" },
         { type: "sink", id: "k1", sink_type: "DOC_COMPILER" },
       ],
     };

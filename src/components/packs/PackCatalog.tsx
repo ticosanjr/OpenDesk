@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { cn } from "@/lib/utils";
-import type { Category, PackSummary } from "./pack-types";
+import type { Category, PackSummary } from "@/lib/types";
 import { PackCard } from "./PackCard";
 
 export type PackInstallFilter = "all" | "installed" | "available" | "favorites";

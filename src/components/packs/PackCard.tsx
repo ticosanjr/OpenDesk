@@ -1,7 +1,7 @@
 import { CheckCircle2, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { PackSummary } from "./pack-types";
+import type { PackSummary } from "@/lib/types";
 
 export function PackCard({
   pack,

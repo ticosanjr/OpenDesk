@@ -22,14 +22,13 @@ enabled: true
 trigger:
   type: MANUAL
   config: {}
-steps:
-  - id: passo-1
+flow:
+  - type: step
+    id: passo-1
     name: Passo 1
     mode: build
     agent: build
     prompt: "Execute {{run.output_dir}}"
-hitl_checkpoints: []
-sinks: []
 `;
   const saved = await request.put(
     `${auth.baseURL}/api/recipes/receita-e2e?workspace_id=${workspaceId}`,

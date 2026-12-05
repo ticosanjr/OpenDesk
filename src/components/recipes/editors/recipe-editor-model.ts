@@ -1,30 +1,25 @@
-import type { Dictionary, FlowEntry } from "../recipe-types";
+import type { Dictionary, FlowEntry } from "@/lib/types";
 
 export const HITL_TYPES = [
   {
-    value: "BINARY_GATE",
-    label: "Aprovação simples (BINARY_GATE)",
-    description: "Uma decisão de aprovar ou rejeitar.",
+    value: "APPROVAL",
+    label: "Aprovação",
+    description: "Aprovar ou rejeitar, opcionalmente com um comentário.",
+  },
+  {
+    value: "SINGLE_CHOICE",
+    label: "Escolha única",
+    description: "O usuário escolhe exatamente uma das opções.",
   },
   {
     value: "MULTI_CHOICE",
-    label: "Escolha uma opção (MULTI_CHOICE)",
-    description: "O usuário escolhe uma das opções informadas.",
+    label: "Múltipla escolha",
+    description: "O usuário escolhe uma ou mais opções.",
   },
   {
-    value: "APPROVAL_WITH_FEEDBACK",
-    label: "Aprovar com feedback (APPROVAL_WITH_FEEDBACK)",
-    description: "Aprova, rejeita ou pede uma correção com texto.",
-  },
-  {
-    value: "ARTIFACT_EDIT_HANDOFF",
-    label: "Editar arquivo (ARTIFACT_EDIT_HANDOFF)",
-    description: "O usuário edita o artefato e devolve o arquivo.",
-  },
-  {
-    value: "TOOL_PERMISSION_PROXY",
-    label: "Permissão de ferramenta (TOOL_PERMISSION_PROXY)",
-    description: "Autoriza uma ferramenta externa antes de continuar.",
+    value: "TEXT",
+    label: "Resposta livre",
+    description: "O usuário responde com texto.",
   },
 ];
 
@@ -63,41 +58,9 @@ function isFlowEntry(value: unknown): value is FlowEntry {
 }
 
 export function normalizeFlow(recipe: Dictionary): FlowEntry[] {
-  if (Array.isArray(recipe.flow)) {
-    const flow = recipe.flow.filter(isFlowEntry);
-    if (flow.length > 0) return flow;
-  }
-  const steps = Array.isArray(recipe.steps)
-    ? (recipe.steps as Dictionary[])
+  return Array.isArray(recipe.flow)
+    ? recipe.flow.filter(isFlowEntry)
     : [];
-  const checkpoints = Array.isArray(recipe.hitl_checkpoints)
-    ? (recipe.hitl_checkpoints as Dictionary[])
-    : [];
-  const sinks = Array.isArray(recipe.sinks)
-    ? (recipe.sinks as Dictionary[])
-    : [];
-  const flow: FlowEntry[] = [];
-  for (const step of steps) {
-    flow.push({ ...step, type: "step" });
-    for (const checkpoint of checkpoints.filter(
-      (item) => item.after_step === step.id,
-    )) {
-      flow.push({ ...checkpoint, type: "hitl" });
-    }
-  }
-  for (const checkpoint of checkpoints.filter(
-    (item) => !item.after_step,
-  )) {
-    flow.push({ ...checkpoint, type: "hitl" });
-  }
-  for (const sink of sinks) {
-    flow.push({
-      ...sink,
-      type: "sink",
-      sink_type: sink.sink_type ?? sink.type,
-    });
-  }
-  return flow;
 }
 
 export function normalizeTriggers(recipe: Dictionary): Dictionary[] {

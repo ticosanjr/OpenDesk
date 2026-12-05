@@ -16,7 +16,7 @@ import { FieldHint } from "@/components/ui/field-hint";
 import { cn } from "@/lib/utils";
 import { inputClass } from "../recipe-fields";
 import { TriggerEditor } from "../recipe-trigger-editor";
-import type { Dictionary, FlowEntry, FlowNodeType } from "../recipe-types";
+import type { Dictionary, FlowEntry, FlowNodeType } from "@/lib/types";
 import { commit, normalizeFlow, normalizeTriggers } from "./recipe-editor-model";
 import { DagNodeEditor } from "./DagNodeEditor";
 import { HitlEditor } from "./HitlEditor";
@@ -104,7 +104,7 @@ export function RecipeStepper({
         type: "hitl",
         id: `checkpoint-${count}`,
         name: `Checkpoint ${count}`,
-        interaction_type: "BINARY_GATE",
+        interaction_type: "APPROVAL",
         channels: ["DESKTOP_UI", "PUSH"],
         timeout_minutes: 240,
         on_timeout: "PAUSE_AND_ALERT",

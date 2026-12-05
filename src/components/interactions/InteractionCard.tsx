@@ -35,20 +35,10 @@ function parseOptions(value: string): string[] {
 
 function kindOf(interaction: TaskInteraction, options: string[]): Kind {
   const raw = interaction.kind?.toUpperCase();
-  if (
-    raw === "APPROVAL" ||
-    raw === "BINARY_GATE" ||
-    raw === "APPROVAL_WITH_FEEDBACK" ||
-    raw === "ARTIFACT_EDIT_HANDOFF" ||
-    raw === "TOOL_PERMISSION_PROXY" ||
-    raw === "ACKNOWLEDGE" ||
-    raw === "ARTIFACT_REVIEW"
-  ) {
-    return "APPROVAL";
-  }
+  if (raw === "APPROVAL") return "APPROVAL";
   if (raw === "SINGLE_CHOICE") return "SINGLE_CHOICE";
   if (raw === "MULTI_CHOICE") return "MULTI_CHOICE";
-  if (raw === "TEXT" || raw === "FEEDBACK") return "TEXT";
+  if (raw === "TEXT") return "TEXT";
   if (options.length > 0) {
     return interaction.multiple ? "MULTI_CHOICE" : "SINGLE_CHOICE";
   }

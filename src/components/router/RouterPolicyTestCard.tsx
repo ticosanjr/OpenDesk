@@ -6,7 +6,7 @@ import { IconLabel } from "@/components/ui/icon-label";
 import { Input } from "@/components/ui/field";
 import { ModelTestButton } from "@/components/ui/model-test-button";
 import { ROUTER_POLICY_LABELS } from "@/lib/types";
-import type { RouterTestResult } from "./router-types";
+import type { RouterTestResult } from "@/lib/types";
 
 export function RouterPolicyTestCard({
   policy,

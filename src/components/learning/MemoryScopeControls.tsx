@@ -3,11 +3,6 @@ import { cn } from "@/lib/utils";
 
 export type MemoryScopeFilter = "all" | MemoryUsageScope;
 
-export const MEMORY_SCOPE_LABEL: Record<MemoryUsageScope, string> = {
-  normal: "Normal",
-  chat: "Chat",
-  both: "Ambos",
-};
 
 const FILTERS: Array<{ id: MemoryScopeFilter; label: string }> = [
   { id: "all", label: "Todos" },

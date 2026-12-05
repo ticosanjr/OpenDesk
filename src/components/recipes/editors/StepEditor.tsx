@@ -4,7 +4,7 @@ import { AgentCombobox } from "@/components/ui/agent-combobox";
 import { ModelCombobox } from "@/components/ui/model-combobox";
 import { PromptAttachments } from "@/components/ui/prompt-attachments";
 import { SlashTextarea } from "@/components/ui/slash-textarea";
-import type { Dictionary } from "../recipe-types";
+import type { Dictionary } from "@/lib/types";
 import { SchemaContractEditor } from "./SchemaContractEditor";
 
 export function StepEditor({

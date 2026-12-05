@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatUsd } from "@/lib/format";
 import type { BudgetSettings } from "@/lib/types";
-import type { RouterConfig } from "./router-types";
+import type { RouterConfig } from "@/lib/types";
 
 function BudgetInput({
   label,

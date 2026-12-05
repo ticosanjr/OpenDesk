@@ -1,6 +1,6 @@
 import { LabeledField, inputClass } from "../recipe-fields";
 import { CHANNELS, HITL_TYPES, ON_TIMEOUT } from "./recipe-editor-model";
-import type { Dictionary } from "../recipe-types";
+import type { Dictionary } from "@/lib/types";
 
 export function HitlEditor({
   checkpoint,
@@ -9,7 +9,7 @@ export function HitlEditor({
   checkpoint: Dictionary;
   onChange: (value: Dictionary) => void;
 }) {
-  const type = String(checkpoint.interaction_type ?? "BINARY_GATE");
+  const type = String(checkpoint.interaction_type ?? "APPROVAL");
   const channels = Array.isArray(checkpoint.channels)
     ? (checkpoint.channels as string[])
     : [];

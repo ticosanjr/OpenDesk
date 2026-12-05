@@ -60,26 +60,7 @@ export function kindFor(name: string, mime?: string): Kind {
 }
 
 /** Best-effort language label for the code viewer header. */
-export function languageFor(name: string): string {
-  const ext = name.split(".").pop()?.toLowerCase() ?? "";
-  const languages: Record<string, string> = {
-    ts: "TypeScript",
-    tsx: "TSX",
-    js: "JavaScript",
-    jsx: "JSX",
-    rs: "Rust",
-    py: "Python",
-    sh: "Shell",
-    css: "CSS",
-    sql: "SQL",
-    yaml: "YAML",
-    yml: "YAML",
-    toml: "TOML",
-    log: "Log",
-    txt: "Texto",
-  };
-  return languages[ext] ?? (ext ? ext.toUpperCase() : "Texto");
-}
+
 
 export function useAuthBlob(url?: string | null) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);

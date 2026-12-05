@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, Loader2, Save } from "lucide-react";
-import { LocalYamlEditor } from "@/components/recipes/recipe-editors";
+import { LocalYamlEditor } from "@/components/recipes/editors/LocalYamlEditor";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FieldHint } from "@/components/ui/field-hint";

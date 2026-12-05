@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PackCatalog } from "./PackCatalog";
-import type { PackSummary } from "./pack-types";
+import type { PackSummary } from "@/lib/types";
 
 const pack = {
   id: "controle",

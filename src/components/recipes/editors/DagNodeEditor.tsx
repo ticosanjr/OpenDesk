@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { inputClass, LabeledField } from "../recipe-fields";
-import type { Dictionary, FlowEntry } from "../recipe-types";
+import type { Dictionary, FlowEntry } from "@/lib/types";
 
 export function DagNodeEditor({
   node,

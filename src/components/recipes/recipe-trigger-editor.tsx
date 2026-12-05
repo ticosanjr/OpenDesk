@@ -9,7 +9,7 @@ import { TRIGGER_TYPES, triggerDescription } from "@/lib/trigger-types";
 import type { CalendarSource } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { inputClass, LabeledField } from "./recipe-fields";
-import type { Dictionary } from "./recipe-types";
+import type { Dictionary } from "@/lib/types";
 
 const DEFAULT_TIMEZONE =
   Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";

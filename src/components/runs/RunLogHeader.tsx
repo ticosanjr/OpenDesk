@@ -26,7 +26,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { RunTimeline } from "@/lib/types";
-import type { RunEventFilter } from "@/components/runs/run-log-parts";
+import type { RunEventFilter } from "@/components/runs/log-parts/types";
 
 export function RunLogHeader({
   runId,

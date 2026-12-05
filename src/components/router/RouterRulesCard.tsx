@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { RouterRule } from "@/lib/types";
-import type { RouterConfig } from "./router-types";
+import type { RouterConfig } from "@/lib/types";
 
 export function RouterRulesCard({
   config,

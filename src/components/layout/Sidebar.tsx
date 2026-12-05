@@ -19,7 +19,6 @@ import {
   Route,
   Search,
   Settings,
-  SlidersHorizontal,
   Wand2,
   Workflow,
 } from "lucide-react";
@@ -239,17 +238,5 @@ export function SidebarSectionLabel({ children }: { children: ReactNode }) {
     <p className="sidebar-section-label px-2.5 pb-1 pt-2 font-mono text-[11.5px] uppercase tracking-[0.16em] text-zinc-500">
       {children}
     </p>
-  );
-}
-
-export function SettingsShortcut() {
-  return (
-    <NavLink
-      to="/router"
-      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[14px] font-medium text-zinc-500 transition-colors hover:bg-zinc-900/70 hover:text-zinc-200"
-    >
-      <SlidersHorizontal size={17} strokeWidth={1.8} />
-      Configurações
-    </NavLink>
   );
 }

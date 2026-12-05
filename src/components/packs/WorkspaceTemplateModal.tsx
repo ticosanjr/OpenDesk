@@ -4,7 +4,7 @@ import { IconLabel } from "@/components/ui/icon-label";
 import { Modal } from "@/components/ui/modal";
 import { PathInput } from "@/components/ui/path-input";
 import { Field, Input } from "@/components/ui/field";
-import type { WorkspaceTemplate } from "./pack-types";
+import type { WorkspaceTemplate } from "@/lib/types";
 
 export function WorkspaceTemplateModal({
   template,

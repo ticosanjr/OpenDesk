@@ -14,15 +14,9 @@ export interface HitlConsequences {
 
 export const HITL_TYPE_LABEL: Record<string, string> = {
   APPROVAL: "Aprovação",
-  BINARY_GATE: "Aprovação binária",
-  APPROVAL_WITH_FEEDBACK: "Aprovação com ajustes",
-  ARTIFACT_EDIT_HANDOFF: "Aprovação de artefato",
-  TOOL_PERMISSION_PROXY: "Permissão de ferramenta",
   SINGLE_CHOICE: "Escolha de opção",
   MULTI_CHOICE: "Múltipla escolha",
   TEXT: "Resposta livre",
-  ACKNOWLEDGE: "Ciência",
-  ARTIFACT_REVIEW: "Revisão de artefato",
 };
 
 export function hitlTypeLabel(value: string): string {
@@ -61,14 +55,9 @@ export function hitlConsequences(view: HitlView): HitlConsequences {
       : "a próxima etapa";
   const timeout = (view.on_timeout ?? "").toUpperCase();
   return {
-    approve:
-      view.interaction_type === "ACKNOWLEDGE"
-        ? "Confirma a ciência e retoma o fluxo."
-        : `Retoma o fluxo e segue para ${next}.`,
+    approve: `Retoma o fluxo e segue para ${next}.`,
     reject:
-      view.interaction_type === "ACKNOWLEDGE"
-        ? "Apenas registra a ciência; não interrompe o fluxo."
-        : "Encerra este run, mantém os artefatos já gerados e não executa as etapas seguintes.",
+      "Encerra este run, mantém os artefatos já gerados e não executa as etapas seguintes.",
     timeout:
       timeout === "AUTO_APPROVE"
         ? "Se ninguém responder, o fluxo aprova automaticamente ao expirar."

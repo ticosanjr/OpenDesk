@@ -1,7 +1,9 @@
 import { FileText, PlayCircle, Terminal } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDuration, formatNumber } from "@/lib/format";
-import { Band, BrainIcon, ToolRow } from "@/components/runs/run-log-parts";
+import { Band } from "@/components/runs/log-parts/Band";
+import { BrainIcon } from "@/components/runs/log-parts/BrainIcon";
+import { ToolRow } from "@/components/runs/log-parts/ToolRow";
 import { RunLogResult } from "@/components/runs/RunLogResult";
 import type { RunTimeline } from "@/lib/types";
 

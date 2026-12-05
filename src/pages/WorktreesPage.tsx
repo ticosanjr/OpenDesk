@@ -353,10 +353,6 @@ function WorktreesContent({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-export function WorktreesPage() {
-  return <WorktreesContent />;
-}
-
 export function WorktreesTabContent() {
   return <WorktreesContent embedded />;
 }

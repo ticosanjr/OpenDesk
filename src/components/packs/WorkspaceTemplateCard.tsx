@@ -1,6 +1,6 @@
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { WorkspaceTemplate } from "./pack-types";
+import type { WorkspaceTemplate } from "@/lib/types";
 
 export function WorkspaceTemplateCard({
   template,

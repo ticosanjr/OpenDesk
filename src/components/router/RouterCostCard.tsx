@@ -5,7 +5,7 @@ import { IconLabel } from "@/components/ui/icon-label";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ModelCombobox } from "@/components/ui/model-combobox";
 import { cn } from "@/lib/utils";
-import type { RouterAnalysis } from "./router-types";
+import type { RouterAnalysis } from "@/lib/types";
 
 export function RouterCostCard({
   routerModel,

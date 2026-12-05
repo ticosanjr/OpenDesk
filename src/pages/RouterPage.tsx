@@ -25,7 +25,7 @@ import type {
   RouterAnalysis,
   RouterConfig,
   RouterTestResult,
-} from "@/components/router/router-types";
+} from "@/lib/types";
 import { useAppStore } from "@/store/app-store";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api";
 import type { BudgetSettings, RouterRule } from "@/lib/types";

@@ -9,7 +9,7 @@ const hitl = {
   recipe_run_id: "run-1",
   workspace_id: "ws",
   checkpoint_id: "checkpoint-1",
-  interaction_type: "BINARY_GATE",
+  interaction_type: "APPROVAL",
   title: "Receita de atenção",
   question_markdown: "Aprovar o envio do relatório?",
   context_json: JSON.stringify({ next_step: "Publicar" }),

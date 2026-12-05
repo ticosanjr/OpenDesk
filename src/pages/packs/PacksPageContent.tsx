@@ -23,7 +23,7 @@ import type {
   PackItem,
   PackSummary,
   WorkspaceTemplate,
-} from "@/components/packs/pack-types";
+} from "@/lib/types";
 import type { FavoriteKind } from "@/lib/favorites";
 import type { RecommendedSkill } from "@/lib/recommended-skills";
 

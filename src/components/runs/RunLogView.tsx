@@ -13,7 +13,7 @@ import { toast } from "@/store/toast-store";
 import { useAppStore } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 import { RunLogHeader } from "@/components/runs/RunLogHeader";
-import { type RunEventFilter } from "@/components/runs/run-log-parts";
+import type { RunEventFilter } from "@/components/runs/log-parts/types";
 import { RunLogComposer } from "@/components/runs/RunLogComposer";
 import { RunInputsStrip } from "@/components/runs/RunInputsStrip";
 import { RawLogPanel } from "@/components/runs/run-log-view/RawLogPanel";

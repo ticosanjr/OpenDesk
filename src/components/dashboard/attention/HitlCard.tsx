@@ -38,12 +38,8 @@ export function HitlCard({
     request.interaction_type === "MULTI_CHOICE" ||
     request.interaction_type === "SINGLE_CHOICE";
   const isText = request.interaction_type === "TEXT";
-  const isAck = request.interaction_type === "ACKNOWLEDGE";
   const supportsFeedback =
-    request.interaction_type === "APPROVAL" ||
-    request.interaction_type === "APPROVAL_WITH_FEEDBACK" ||
-    request.interaction_type === "ARTIFACT_REVIEW" ||
-    isText;
+    request.interaction_type === "APPROVAL" || isText;
   const expiry = request.expires_at
     ? new Date(request.expires_at).toLocaleString("pt-BR")
     : null;
@@ -154,7 +150,7 @@ export function HitlCard({
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         {!isChoice && !isText ? (
           <Button size="sm" className="h-7" disabled={busy} onClick={onApprove}>
-            {isAck ? "Entendi, continuar" : "Aprovar e continuar"}
+            Aprovar e continuar
           </Button>
         ) : null}
         {supportsFeedback && !feedbackOpen ? (
@@ -168,17 +164,15 @@ export function HitlCard({
             {isText ? "Responder" : "Pedir ajustes"}
           </Button>
         ) : null}
-        {!isAck ? (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 border-red-500/30 text-red-300"
-            disabled={busy}
-            onClick={onReject}
-          >
-            Rejeitar
-          </Button>
-        ) : null}
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 border-red-500/30 text-red-300"
+          disabled={busy}
+          onClick={onReject}
+        >
+          Rejeitar
+        </Button>
       </div>
     </div>
   );

@@ -11,7 +11,8 @@ import {
   InteractionCard,
   PermissionRequestCard,
 } from "@/components/interactions/InteractionCard";
-import { StreamView, type RunEventFilter } from "@/components/runs/run-log-parts";
+import { StreamView } from "@/components/runs/log-parts/StreamView";
+import type { RunEventFilter } from "@/components/runs/log-parts/types";
 import { RunLogBands } from "@/components/runs/RunLogBands";
 
 export function TranscriptPane({

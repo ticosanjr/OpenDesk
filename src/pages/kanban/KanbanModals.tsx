@@ -3,11 +3,10 @@ import {
   CreateTaskModal,
   EditTaskModal,
   ForkTaskModal,
-  ExecutionModal,
-  LogDrawer,
-  SwarmModal,
-  TaskDetailsModal,
-} from "@/components/kanban/task-modals";
+} from "@/components/kanban/task-form-modal";
+import { ExecutionModal } from "@/components/kanban/execution-modal";
+import { LogDrawer, TaskDetailsModal } from "@/components/kanban/task-details-modal";
+import { SwarmModal } from "@/components/kanban/swarm-modal";
 import { apiPost } from "@/lib/api";
 import type { Task } from "@/lib/types";
 

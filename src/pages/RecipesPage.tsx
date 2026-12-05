@@ -13,7 +13,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api";
 import { useAppStore } from "@/store/app-store";
 import { confirmAction } from "@/store/confirm-store";
 import { toast } from "@/store/toast-store";
-import type { Dictionary } from "@/components/recipes/recipe-editors";
+import type { Dictionary } from "@/lib/types";
 import { RecipeListCard } from "./recipes/RecipeListCard";
 import { RecipeFlowCard } from "./recipes/RecipeFlowCard";
 import { YamlPanel } from "./recipes/YamlPanel";

@@ -5,7 +5,7 @@ import type {
   PackItem,
   PackSummary,
   WorkspaceTemplate,
-} from "@/components/packs/pack-types";
+} from "@/lib/types";
 import { useFavorites } from "@/lib/favorites";
 import type { RecommendedSkill } from "@/lib/recommended-skills";
 import { links } from "@/lib/links";

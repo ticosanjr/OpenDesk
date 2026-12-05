@@ -1,7 +1,7 @@
 import { LabeledField, inputClass } from "../recipe-fields";
 import { SINK_TYPES } from "./recipe-editor-model";
 import { cn } from "@/lib/utils";
-import type { Dictionary } from "../recipe-types";
+import type { Dictionary } from "@/lib/types";
 
 export function SinkEditor({
   sink,

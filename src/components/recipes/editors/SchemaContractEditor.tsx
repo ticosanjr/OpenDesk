@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { inputClass, LabeledField } from "../recipe-fields";
-import type { Dictionary } from "../recipe-types";
+import type { Dictionary } from "@/lib/types";
 
 export function SchemaContractEditor({
   input,

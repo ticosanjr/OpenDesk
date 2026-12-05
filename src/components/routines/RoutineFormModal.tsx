@@ -19,7 +19,6 @@ import { shouldCloseOnBlur } from "@/lib/combobox";
 import { TriggerSection } from "@/components/routines/TriggerSection";
 import { useRoutineForm } from "@/components/routines/use-routine-form";
 
-export type { RecipeOption } from "@/components/routines/use-routine-form";
 
 export function CreateScheduleModal({
   open,

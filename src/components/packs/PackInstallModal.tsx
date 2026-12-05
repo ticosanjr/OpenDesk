@@ -7,7 +7,7 @@ import { CountPill } from "@/components/ui/count-pill";
 import { IconLabel } from "@/components/ui/icon-label";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Modal } from "@/components/ui/modal";
-import type { InstallPlan, PackItem, PackSummary } from "./pack-types";
+import type { InstallPlan, PackItem, PackSummary } from "@/lib/types";
 
 const ITEM_KINDS = [
   { id: "agent", label: "Agentes" },

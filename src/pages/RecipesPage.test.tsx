@@ -22,13 +22,12 @@ enabled: true
 trigger:
   type: MANUAL
   config: {}
-steps:
-  - id: passo-1
+flow:
+  - type: step
+    id: passo-1
     name: Passo 1
     mode: build
     prompt: oi
-hitl_checkpoints: []
-sinks: []
 `;
 
 describe("RecipesPage", () => {
