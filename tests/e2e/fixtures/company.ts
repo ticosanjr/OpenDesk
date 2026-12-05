@@ -119,7 +119,7 @@ flow:
   - type: hitl
     id: aprovacao
     name: Aprovar proposta
-    interaction_type: BINARY_GATE
+    interaction_type: APPROVAL
     prompt_template: Aprovar o envio da proposta?
     timeout_minutes: 240
     on_timeout: PAUSE_AND_ALERT
@@ -269,7 +269,7 @@ export async function seedOperational(
   if (options.hitl) {
     body.hitl = {
       checkpoint_id: "aprovacao",
-      interaction_type: "BINARY_GATE",
+      interaction_type: "APPROVAL",
       title: "Proposta comercial",
       question: "Aprovar o envio da proposta ao cliente?",
       options: [],

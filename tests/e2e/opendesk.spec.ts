@@ -569,7 +569,7 @@ test("studio copies, toggles and installs across scopes", async ({ page, request
   });
 });
 
-test("studio reads global V1 MCP, skills, agents and commands", async ({ page, request }) => {
+test("studio reads global V2 MCP, skills, agents and commands", async ({ page, request }) => {
   const auth = api();
   const query = "scope=global";
 
@@ -609,8 +609,7 @@ test("studio reads global V1 MCP, skills, agents and commands", async ({ page, r
     { headers: auth.headers },
   );
   const parsed = (await configAfter.json()).parsed;
-  expect(parsed.mcp.rea.enabled).toBe(false);
-  expect(parsed.mcp.servers?.rea).toBeUndefined();
+  expect(parsed.mcp.servers.rea.disabled).toBe(true);
 
   await request.post(`${auth.baseURL}/api/studio/mcp/rea/toggle?${query}`, {
     headers: auth.headers,

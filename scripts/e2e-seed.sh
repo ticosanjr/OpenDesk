@@ -18,10 +18,12 @@ cat > "$GLOBAL/opencode.jsonc" <<'JSON'
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "rea": {
-      "type": "local",
-      "command": ["/usr/bin/true", "mcp"],
-      "enabled": true
+    "servers": {
+      "rea": {
+        "type": "local",
+        "command": ["/usr/bin/true", "mcp"],
+        "disabled": false
+      }
     }
   }
 }
