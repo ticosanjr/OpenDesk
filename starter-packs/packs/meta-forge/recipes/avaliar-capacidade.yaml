@@ -27,7 +27,7 @@ flow:
   - type: hitl
     id: revisar
     name: Revisar resultados e transcrições
-    interaction_type: APPROVAL_WITH_FEEDBACK
+    interaction_type: APPROVAL
     channels: [DESKTOP_UI]
     timeout_minutes: 240
     on_timeout: PAUSE_AND_ALERT

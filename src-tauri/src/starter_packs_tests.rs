@@ -29,6 +29,48 @@ fn every_bundled_recipe_is_disabled() {
     }
 }
 
+#[test]
+fn every_bundled_recipe_uses_canonical_flow_and_hitl() {
+    const CANONICAL: &[&str] = &["APPROVAL", "SINGLE_CHOICE", "MULTI_CHOICE", "TEXT"];
+    for id in catalog().expect("catalog").packs {
+        let (manifest, _) = load_manifest(&id).expect("manifest");
+        for name in manifest.contents.recipes {
+            let text = BUNDLE
+                .get_file(format!("packs/{id}/recipes/{name}"))
+                .and_then(|file| std::str::from_utf8(file.contents()).ok())
+                .unwrap_or_else(|| panic!("{id}: {name} ausente ou inválida"));
+            let value: serde_json::Value = serde_yaml::from_str(text)
+                .unwrap_or_else(|error| panic!("{id}: {name} YAML inválido: {error}"));
+            let map = value
+                .as_object()
+                .unwrap_or_else(|| panic!("{id}: {name} precisa ser um objeto"));
+            for legacy in ["steps", "hitl_checkpoints", "sinks"] {
+                assert!(
+                    !map.contains_key(legacy),
+                    "{id}: {name} ainda usa a raiz legada '{legacy}'"
+                );
+            }
+            let flow = value
+                .get("flow")
+                .and_then(serde_json::Value::as_array)
+                .unwrap_or_else(|| panic!("{id}: {name} não declara uma lista 'flow'"));
+            for node in flow {
+                if node.get("type").and_then(serde_json::Value::as_str) != Some("hitl") {
+                    continue;
+                }
+                let kind = node
+                    .get("interaction_type")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_else(|| panic!("{id}: {name} HITL sem interaction_type"));
+                assert!(
+                    CANONICAL.contains(&kind),
+                    "{id}: {name} usa HITL legado '{kind}'"
+                );
+            }
+        }
+    }
+}
+
 #[tokio::test]
 async fn installs_the_operational_base_pack() {
     let (_temp, state, workspace_id) = test_state().await;

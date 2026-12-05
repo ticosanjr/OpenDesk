@@ -19,7 +19,7 @@ flow:
       Não envie nada e não crie eventos.
   - type: hitl
     id: aprovar
-    interaction_type: APPROVAL_WITH_FEEDBACK
+    interaction_type: APPROVAL
     channels: [DESKTOP_UI, TELEGRAM]
     timeout_minutes: 120
     on_timeout: PAUSE_AND_ALERT

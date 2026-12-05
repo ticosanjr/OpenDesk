@@ -17,7 +17,7 @@ flow:
   - type: hitl
     id: aprovar-plano
     name: Aprovar escopo e plano de avaliação
-    interaction_type: APPROVAL_WITH_FEEDBACK
+    interaction_type: APPROVAL
     channels: [DESKTOP_UI]
     timeout_minutes: 240
     on_timeout: PAUSE_AND_ALERT
@@ -56,7 +56,7 @@ flow:
   - type: hitl
     id: aprovar-publicacao
     name: Aprovar publicação
-    interaction_type: APPROVAL_WITH_FEEDBACK
+    interaction_type: APPROVAL
     channels: [DESKTOP_UI]
     timeout_minutes: 240
     on_timeout: PAUSE_AND_ALERT

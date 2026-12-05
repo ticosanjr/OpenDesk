@@ -17,7 +17,7 @@ flow:
   - type: hitl
     id: aprovar-spec
     name: Aprovar spec do agente
-    interaction_type: APPROVAL_WITH_FEEDBACK
+    interaction_type: APPROVAL
     channels: [DESKTOP_UI]
     timeout_minutes: 240
     on_timeout: PAUSE_AND_ALERT
@@ -54,7 +54,7 @@ flow:
   - type: hitl
     id: aprovar
     name: Aprovar agente
-    interaction_type: APPROVAL_WITH_FEEDBACK
+    interaction_type: APPROVAL
     channels: [DESKTOP_UI]
     timeout_minutes: 240
     on_timeout: PAUSE_AND_ALERT

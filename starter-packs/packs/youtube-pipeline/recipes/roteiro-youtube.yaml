@@ -21,7 +21,7 @@ flow:
 - type: hitl
   id: checkpoint-2
   name: Revisão humana
-  interaction_type: APPROVAL_WITH_FEEDBACK
+  interaction_type: APPROVAL
   channels:
   - DESKTOP_UI
   timeout_minutes: 240
