@@ -2,7 +2,7 @@ use crate::{
     context::RecipeContext,
     error::{AppError, AppResult},
     hitl::{self, HitlOutcome, HitlResolution},
-    parser::{self, FlowItem, Step},
+    parser::{self, Step},
     store,
 };
 use opendesk_storage::repos::tasks;
@@ -23,17 +23,6 @@ pub(super) fn ensure_step_finished(step_id: &str, status: &str) -> AppResult<()>
             "step {step_id} terminou com status inesperado '{other}'"
         ))),
     }
-}
-
-pub(super) fn previous_step(flow: &[FlowItem], index: usize) -> Option<(usize, &Step)> {
-    flow[..index]
-        .iter()
-        .enumerate()
-        .rev()
-        .find_map(|(position, item)| match item {
-            FlowItem::Step(step) => Some((position, step)),
-            _ => None,
-        })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -227,10 +216,9 @@ async fn schema_hitl(
             step.id,
             chrono::Utc::now().timestamp_millis()
         ),
-        after_step: String::new(),
         name: Some(format!("Schema do step {}", step.name)),
         description: None,
-        interaction_type: "APPROVAL_WITH_FEEDBACK".into(),
+        interaction_type: "APPROVAL".into(),
         channels: vec!["DESKTOP_UI".into()],
         timeout_minutes: 60,
         on_timeout: "ABORT".into(),

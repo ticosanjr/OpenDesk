@@ -1,7 +1,7 @@
 use crate::{
     app_state::AppState,
     error::AppResult,
-    recipes::{engine, parser, store},
+    recipes::{dag, parser, store},
 };
 use opendesk_storage::repos as db;
 use std::sync::Arc;
@@ -127,7 +127,7 @@ pub(super) async fn scan_calendar_triggers(state: &Arc<AppState>) -> AppResult<(
                     "event_start": event.start_at,
                     "recipe_id": recipe.id,
                 });
-                if let Err(error) = engine::start(
+                if let Err(error) = dag::start(
                     crate::app_state::recipe_context(state),
                     &index.workspace_id,
                     recipe.clone(),

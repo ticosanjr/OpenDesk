@@ -122,7 +122,7 @@ async fn full_workspace_round_trip_restores_files_and_state() {
     .await;
     assert_eq!(status, StatusCode::OK, "{schedule}");
 
-    let yaml = "id: backup-recipe\nname: Receita do round-trip\ntrigger:\n  type: MANUAL\n  config: {}\nsteps:\n  - id: s1\n    name: Um\n    prompt: oi\n";
+    let yaml = "id: backup-recipe\nname: Receita do round-trip\ntrigger:\n  type: MANUAL\n  config: {}\nflow:\n  - type: step\n    id: s1\n    name: Um\n    prompt: oi\n";
     crate::recipes::store::save_yaml(&ctx.state.db, &ctx.workspace_id, "backup-recipe", yaml)
         .await
         .expect("recipe");

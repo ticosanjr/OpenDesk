@@ -29,13 +29,6 @@ pub struct Recipe {
     /// from routines or manually.
     #[serde(default)]
     pub triggers: Vec<Trigger>,
-    /// Legacy step list, kept for compatibility. Normalized into `flow`.
-    #[serde(default)]
-    pub steps: Vec<Step>,
-    #[serde(default)]
-    pub hitl_checkpoints: Vec<HitlCheckpoint>,
-    #[serde(default)]
-    pub sinks: Vec<RecipeSink>,
     /// Canonical ordered execution flow: steps, checkpoints and sinks can be
     /// interleaved in any order.
     #[serde(default)]
@@ -92,10 +85,6 @@ pub struct Step {
 pub struct HitlCheckpoint {
     #[serde(default)]
     pub id: String,
-    /// Legacy positional hint. In the unified flow the checkpoint position is
-    /// defined by the list order, so this is optional.
-    #[serde(default)]
-    pub after_step: String,
     #[serde(default)]
     pub name: Option<String>,
     #[serde(default)]
@@ -259,18 +248,6 @@ impl From<RecipeSink> for FlowSink {
 }
 
 impl FlowItem {
-    pub fn is_dag(&self) -> bool {
-        matches!(
-            self,
-            Self::Branch(_)
-                | Self::Parallel(_)
-                | Self::Map(_)
-                | Self::Recipe(_)
-                | Self::Loop(_)
-                | Self::Switch(_)
-        )
-    }
-
     pub fn collect_steps<'a>(&'a self, steps: &mut Vec<&'a Step>) {
         match self {
             Self::Step(step) => steps.push(step),
@@ -357,11 +334,6 @@ impl Recipe {
         self.steps().count()
     }
 
-    /// True when the flow needs the path-based DAG executor.
-    pub fn has_dag(&self) -> bool {
-        self.flow.iter().any(FlowItem::is_dag)
-    }
-
     /// All steps, including ones nested in branch/parallel/map groups.
     pub fn all_steps(&self) -> Vec<&Step> {
         let mut steps = Vec::new();
@@ -374,30 +346,6 @@ impl Recipe {
     fn normalize(&mut self) {
         if self.triggers.is_empty() && !self.trigger.trigger_type.trim().is_empty() {
             self.triggers.push(self.trigger.clone());
-        }
-        if self.flow.is_empty() {
-            for step in &self.steps {
-                self.flow.push(FlowItem::Step(step.clone()));
-                for checkpoint in self
-                    .hitl_checkpoints
-                    .iter()
-                    .filter(|checkpoint| checkpoint.after_step == step.id)
-                {
-                    self.flow.push(FlowItem::Hitl(checkpoint.clone()));
-                }
-            }
-            for checkpoint in self.hitl_checkpoints.iter().filter(|checkpoint| {
-                checkpoint.after_step.trim().is_empty()
-                    || !self
-                        .steps
-                        .iter()
-                        .any(|step| step.id == checkpoint.after_step)
-            }) {
-                self.flow.push(FlowItem::Hitl(checkpoint.clone()));
-            }
-            for sink in &self.sinks {
-                self.flow.push(FlowItem::Sink(sink.clone().into()));
-            }
         }
     }
 }
@@ -428,7 +376,18 @@ fn default_loop_iterations() -> usize {
 }
 
 pub fn parse(text: &str) -> AppResult<Recipe> {
-    let mut recipe: Recipe = serde_yaml::from_str(text)
+    let raw: serde_json::Value = serde_yaml::from_str(text)
+        .map_err(|error| AppError::BadRequest(format!("YAML inválido: {error}")))?;
+    if let Some(map) = raw.as_object() {
+        for legacy in ["steps", "hitl_checkpoints", "sinks"] {
+            if map.contains_key(legacy) {
+                return Err(AppError::BadRequest(format!(
+                    "schema de receita legado: remova '{legacy}' e use a lista 'flow'"
+                )));
+            }
+        }
+    }
+    let mut recipe: Recipe = serde_json::from_value(raw)
         .map_err(|error| AppError::BadRequest(format!("YAML inválido: {error}")))?;
     recipe.normalize();
     validate(&recipe)?;

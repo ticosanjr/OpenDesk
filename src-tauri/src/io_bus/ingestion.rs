@@ -70,7 +70,7 @@ pub async fn ingest(
                     "attachments": event.attachments,
                     "metadata": event.metadata,
                 });
-                let run = crate::recipes::engine::start(
+                let run = crate::recipes::dag::start(
                     crate::app_state::recipe_context(state),
                     &source.workspace_id,
                     recipe,

@@ -6,10 +6,10 @@ use super::*;
 
 #[test]
 fn parses_approval_and_feedback() {
-    assert_eq!(parse_reply("BINARY_GATE", &[], "APROVAR").0, "APPROVED");
-    assert_eq!(parse_reply("BINARY_GATE", &[], "não").0, "REJECTED");
+    assert_eq!(parse_reply("APPROVAL", &[], "APROVAR").0, "APPROVED");
+    assert_eq!(parse_reply("APPROVAL", &[], "não").0, "REJECTED");
     assert_eq!(
-        parse_reply("APPROVAL_WITH_FEEDBACK", &[], "Refaça a tabela 2").0,
+        parse_reply("APPROVAL", &[], "Refaça a tabela 2").0,
         "FEEDBACK"
     );
     assert_eq!(extract_token("ok [OD-#8F2A]").as_deref(), Some("8F2A"));
@@ -33,10 +33,9 @@ use std::sync::Arc;
 fn checkpoint(channels: &[&str]) -> HitlCheckpoint {
     HitlCheckpoint {
         id: "checkpoint-1".into(),
-        after_step: String::new(),
         name: Some("Aprovação".into()),
         description: None,
-        interaction_type: "BINARY_GATE".into(),
+        interaction_type: "APPROVAL".into(),
         channels: channels.iter().map(|value| value.to_string()).collect(),
         timeout_minutes: 30,
         on_timeout: "PAUSE_AND_ALERT".into(),
@@ -74,13 +73,13 @@ async fn fixture() -> (test_support::TestContext, RecipeRun) {
 
 #[test]
 fn parses_every_reply_shape() {
-    assert_eq!(parse_reply("BINARY_GATE", &[], " Aprovar ").0, "APPROVED");
-    assert_eq!(parse_reply("BINARY_GATE", &[], "sim").0, "APPROVED");
-    assert_eq!(parse_reply("BINARY_GATE", &[], "👍").0, "APPROVED");
-    let (kind, payload) = parse_reply("BINARY_GATE", &[], "não");
+    assert_eq!(parse_reply("APPROVAL", &[], " Aprovar ").0, "APPROVED");
+    assert_eq!(parse_reply("APPROVAL", &[], "sim").0, "APPROVED");
+    assert_eq!(parse_reply("APPROVAL", &[], "👍").0, "APPROVED");
+    let (kind, payload) = parse_reply("APPROVAL", &[], "não");
     assert_eq!(kind, "REJECTED");
     assert_eq!(payload.as_deref(), Some("não"));
-    assert_eq!(parse_reply("BINARY_GATE", &[], "> citado\n").0, "FEEDBACK");
+    assert_eq!(parse_reply("APPROVAL", &[], "> citado\n").0, "FEEDBACK");
 
     let (kind, _payload) = parse_reply("SINGLE_CHOICE", &["sim".into(), "não".into()], "2");
     assert_eq!(kind, "CHOICE");
@@ -93,7 +92,7 @@ fn parses_every_reply_shape() {
         "FEEDBACK"
     );
 
-    let (kind, payload) = parse_reply("BINARY_GATE", &[], "revisar o texto");
+    let (kind, payload) = parse_reply("APPROVAL", &[], "revisar o texto");
     assert_eq!(kind, "FEEDBACK");
     assert_eq!(payload.as_deref(), Some("revisar o texto"));
 }

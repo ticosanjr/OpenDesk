@@ -8,17 +8,17 @@ name: Teste
 trigger:
   type: FOLDER_WATCH
   config: { path: input/dropzone }
-steps:
-  - id: s1
+flow:
+  - type: step
+    id: s1
     name: Step 1
     prompt: "Analise {{trigger.file_path}}"
-hitl_checkpoints:
-  - id: h1
-    after_step: s1
-    interaction_type: BINARY_GATE
+  - type: hitl
+    id: h1
+    interaction_type: APPROVAL
     prompt_template: "Aprovar?"
-sinks:
-  - type: DOC_COMPILER
+  - type: sink
+    sink_type: DOC_COMPILER
     config: { format: pdf }
 "#;
 
@@ -83,7 +83,6 @@ flow:
         prompt: "Analise {{arquivo.path}}"
 "#;
         let recipe = parse(yaml).expect("parse");
-        assert!(recipe.has_dag());
         assert_eq!(recipe.all_steps().len(), 5);
         let yaml = serde_yaml::to_string(&recipe).expect("serialize");
         parse(&yaml).expect("round trip");
@@ -96,7 +95,7 @@ flow:
     id: p
     branches:
       - - type: hitl
-          interaction_type: BINARY_GATE
+          interaction_type: APPROVAL
           prompt_template: ok
   - type: step
     id: s
@@ -157,7 +156,6 @@ flow:
     prompt: x
 "#;
         let recipe = parse(yaml).expect("parse");
-        assert!(recipe.has_dag());
         let yaml = serde_yaml::to_string(&recipe).expect("serialize");
         let parsed = parse(&yaml).expect("round trip");
         assert!(matches!(parsed.flow[0], FlowItem::Recipe(_)));
@@ -268,7 +266,7 @@ flow:
     prompt: primeiro
   - type: hitl
     id: h1
-    interaction_type: BINARY_GATE
+    interaction_type: APPROVAL
     prompt_template: ok?
   - type: step
     id: s2
@@ -323,9 +321,31 @@ flow:
     }
 
     #[test]
-    fn rejects_bad_checkpoint() {
-        let text = SAMPLE.replace("after_step: s1", "after_step: nope");
-        assert!(parse(&text).is_err());
+    fn rejects_legacy_recipe_schema_and_hitl_alias() {
+        let legacy_steps = r#"
+id: legacy
+name: Legacy
+steps:
+  - id: s1
+    name: S1
+    prompt: x
+"#;
+        let error = parse(legacy_steps).expect_err("legacy steps");
+        assert!(error.to_string().contains("legado"), "{error}");
+
+        let legacy_hitl = SAMPLE.replace("interaction_type: APPROVAL", "interaction_type: BINARY_GATE");
+        let error = parse(&legacy_hitl).expect_err("legacy HITL");
+        assert!(error.to_string().contains("interaction_type"), "{error}");
+
+        let legacy_sinks = r#"
+id: legacy-sink
+name: Legacy sink
+sinks:
+  - type: DOC_COMPILER
+    config: {}
+"#;
+        let error = parse(legacy_sinks).expect_err("legacy sinks");
+        assert!(error.to_string().contains("legado"), "{error}");
     }
     #[test]
     fn parses_loop_and_switch_groups() {
@@ -358,7 +378,6 @@ flow:
         prompt: c
 "#;
         let recipe = parse(yaml).expect("recipe");
-        assert!(recipe.has_dag());
         assert_eq!(recipe.all_steps().len(), 3);
         assert!(matches!(recipe.flow[0], FlowItem::Switch(_)));
         assert!(matches!(recipe.flow[1], FlowItem::Loop(_)));

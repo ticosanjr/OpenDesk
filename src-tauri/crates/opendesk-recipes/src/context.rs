@@ -183,7 +183,7 @@ mod tests {
             token: "AB12".into(),
             run_id: "run".into(),
             workspace_id: ctx.workspace_id.clone(),
-            interaction_type: "BINARY_GATE".into(),
+            interaction_type: "APPROVAL".into(),
             title: "ok?".into(),
             message_body: "ok?".into(),
             options: Vec::new(),

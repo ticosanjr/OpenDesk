@@ -1,5 +1,5 @@
 use crate::{
-    engine::{finish, replace_attachment},
+    dag::finalize::{finish, replace_attachment},
     error::AppResult,
     hitl::{self, HitlOutcome, HitlResolution},
     parser::{self, FlowItem, HitlCheckpoint},

@@ -345,16 +345,6 @@ impl Validator {
     fn check_references(&self, items: &[FlowItem]) -> AppResult<()> {
         for item in items {
             match item {
-                FlowItem::Hitl(checkpoint) => {
-                    if !checkpoint.after_step.trim().is_empty()
-                        && !self.step_ids.contains(&checkpoint.after_step)
-                    {
-                        return Err(AppError::BadRequest(format!(
-                            "checkpoint {} aponta para step inexistente {}",
-                            checkpoint.id, checkpoint.after_step
-                        )));
-                    }
-                }
                 FlowItem::Branch(branch) => {
                     self.check_references(&branch.then)?;
                     self.check_references(&branch.otherwise)?;
@@ -372,7 +362,8 @@ impl Validator {
                     }
                     self.check_references(&switch.otherwise)?;
                 }
-                FlowItem::Recipe(_) | FlowItem::Step(_) | FlowItem::Sink(_) => {}
+                FlowItem::Recipe(_) | FlowItem::Step(_) | FlowItem::Sink(_) | FlowItem::Hitl(_) => {
+                }
             }
         }
         Ok(())

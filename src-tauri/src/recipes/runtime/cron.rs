@@ -1,7 +1,7 @@
 use crate::{
     app_state::AppState,
     error::AppResult,
-    recipes::{cron::CronTrigger, engine, parser, store},
+    recipes::{cron::CronTrigger, dag, parser, store},
 };
 use std::sync::Arc;
 
@@ -38,7 +38,7 @@ pub(super) async fn scan_cron_triggers(state: &Arc<AppState>) -> AppResult<()> {
                 "scheduled_for": next.to_rfc3339(),
                 "recipe_id": recipe.id,
             });
-            let _ = engine::start(
+            let _ = dag::start(
                 crate::app_state::recipe_context(state),
                 &index.workspace_id,
                 recipe.clone(),

@@ -1,7 +1,7 @@
 use crate::{
     app_state::AppState,
     error::AppResult,
-    recipes::{engine, parser, store},
+    recipes::{dag, parser, store},
 };
 use opendesk_storage::repos as db;
 use std::{
@@ -307,7 +307,7 @@ pub(super) async fn scan_folder_triggers(
                     "trigger_path": path,
                     "recipe_id": recipe.id,
                 });
-                match engine::start(
+                match dag::start(
                     crate::app_state::recipe_context(state),
                     &index.workspace_id,
                     recipe.clone(),

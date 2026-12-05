@@ -1,7 +1,7 @@
 //! Shell-facing adapter that starts a recipe from a schedule.
 
 use crate::context::RecipeContext;
-use crate::{engine, parser, store};
+use crate::{dag, parser, store};
 use async_trait::async_trait;
 use opendesk_engine::error::AppResult;
 use opendesk_engine::scheduler::ScheduledRecipeRunner;
@@ -34,7 +34,7 @@ impl ScheduledRecipeRunner for ContextRecipeRunner {
             "routine_name": schedule.name,
             "scheduled_for": scheduled_for,
         });
-        let run = engine::start(
+        let run = dag::start(
             self.context.clone(),
             &schedule.workspace_id,
             recipe,

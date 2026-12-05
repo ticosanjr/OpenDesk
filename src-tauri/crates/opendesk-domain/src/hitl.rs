@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 
 /// HITL 2.0 vocabulary shared by task interactions and recipe checkpoints.
 ///
-/// Legacy recipe names are accepted on input so existing YAML keeps working;
-/// everything new is written as one of the four canonical kinds.
+/// Only the four canonical kinds are accepted. Legacy recipe names are
+/// rejected so the parser fails closed instead of silently repairing old YAML.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum HitlKind {
@@ -17,16 +17,10 @@ pub enum HitlKind {
 impl HitlKind {
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_uppercase().as_str() {
-            "APPROVAL"
-            | "BINARY_GATE"
-            | "APPROVAL_WITH_FEEDBACK"
-            | "ARTIFACT_EDIT_HANDOFF"
-            | "TOOL_PERMISSION_PROXY"
-            | "ACKNOWLEDGE"
-            | "ARTIFACT_REVIEW" => Some(Self::Approval),
+            "APPROVAL" => Some(Self::Approval),
             "SINGLE_CHOICE" => Some(Self::SingleChoice),
             "MULTI_CHOICE" => Some(Self::MultiChoice),
-            "TEXT" | "FEEDBACK" => Some(Self::Text),
+            "TEXT" => Some(Self::Text),
             _ => None,
         }
     }
@@ -127,23 +121,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn maps_legacy_recipe_types_to_the_canonical_kinds() {
-        assert_eq!(HitlKind::parse("BINARY_GATE"), Some(HitlKind::Approval));
-        assert_eq!(
-            HitlKind::parse("APPROVAL_WITH_FEEDBACK"),
-            Some(HitlKind::Approval)
-        );
-        assert_eq!(
-            HitlKind::parse("ARTIFACT_EDIT_HANDOFF"),
-            Some(HitlKind::Approval)
-        );
+    fn accepts_only_the_canonical_kinds() {
+        assert_eq!(HitlKind::parse("APPROVAL"), Some(HitlKind::Approval));
         assert_eq!(HitlKind::parse("MULTI_CHOICE"), Some(HitlKind::MultiChoice));
         assert_eq!(
             HitlKind::parse("SINGLE_CHOICE"),
             Some(HitlKind::SingleChoice)
         );
         assert_eq!(HitlKind::parse("TEXT"), Some(HitlKind::Text));
-        assert_eq!(HitlKind::parse("nope"), None);
+        for legacy in [
+            "BINARY_GATE",
+            "APPROVAL_WITH_FEEDBACK",
+            "ARTIFACT_EDIT_HANDOFF",
+            "TOOL_PERMISSION_PROXY",
+            "ACKNOWLEDGE",
+            "ARTIFACT_REVIEW",
+            "FEEDBACK",
+            "nope",
+        ] {
+            assert_eq!(HitlKind::parse(legacy), None, "{legacy}");
+        }
     }
 
     #[test]

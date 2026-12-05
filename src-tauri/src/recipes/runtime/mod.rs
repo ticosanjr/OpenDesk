@@ -7,7 +7,7 @@ mod tests;
 use crate::{
     app_state::AppState,
     error::AppResult,
-    recipes::{engine, parser, store},
+    recipes::{dag, parser, store},
 };
 use opendesk_storage::events::OpenDeskWsEvent;
 use opendesk_storage::repos as db;
@@ -92,7 +92,7 @@ pub async fn resume_runs(state: &Arc<AppState>) -> AppResult<usize> {
         let Ok(recipe) = parser::parse(&yaml) else {
             continue;
         };
-        engine::resume(crate::app_state::recipe_context(state), recipe, run).await?;
+        dag::resume(crate::app_state::recipe_context(state), recipe, run).await?;
         resumed += 1;
     }
     Ok(resumed)

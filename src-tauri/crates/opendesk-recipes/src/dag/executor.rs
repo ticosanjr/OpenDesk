@@ -1,6 +1,7 @@
 use crate::{
     context::RecipeContext,
-    engine::{execute_step, finish, mark_routine},
+    dag::finalize::{finish, mark_routine},
+    dag::steps::execute_step,
     error::{AppError, AppResult},
     parser::{self, FlowItem, Recipe},
     store,

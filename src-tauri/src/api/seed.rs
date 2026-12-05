@@ -133,7 +133,7 @@ fn default_action() -> String {
     "CREATED".into()
 }
 fn default_hitl_type() -> String {
-    "BINARY_GATE".into()
+    "APPROVAL".into()
 }
 fn default_proposal_kind() -> String {
     "SKILL".into()

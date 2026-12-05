@@ -2,7 +2,7 @@ use super::RecipeQuery;
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    recipes::{engine, parser, store},
+    recipes::{dag, parser, store},
 };
 use axum::{
     Json,
@@ -50,7 +50,7 @@ pub async fn run(
         body.trigger_context
     };
     Ok(Json(
-        engine::start(
+        dag::start(
             crate::app_state::recipe_context(&state),
             &workspace_id,
             recipe,
@@ -217,7 +217,7 @@ pub async fn retry_run(
     let recipe = parser::parse(&yaml)?;
     store::reset_for_retry(&state.db, &id).await?;
     let refreshed = store::get_run(&state.db, &id).await?;
-    engine::resume(
+    dag::resume(
         crate::app_state::recipe_context(&state),
         recipe,
         refreshed.clone(),
@@ -248,7 +248,7 @@ pub async fn resume_run(
     let recipe = parser::parse(&yaml)?;
     store::reset_for_retry(&state.db, &id).await?;
     let refreshed = store::get_run(&state.db, &id).await?;
-    engine::resume(
+    dag::resume(
         crate::app_state::recipe_context(&state),
         recipe,
         refreshed.clone(),
@@ -272,7 +272,7 @@ pub async fn retry_node(
     store::reset_for_retry(&state.db, &id).await?;
     store::reset_node_subtree(&state.db, &id, path).await?;
     let refreshed = store::get_run(&state.db, &id).await?;
-    engine::resume(
+    dag::resume(
         crate::app_state::recipe_context(&state),
         recipe,
         refreshed.clone(),

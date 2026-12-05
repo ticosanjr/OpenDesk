@@ -31,7 +31,7 @@ pub(crate) async fn execute_schedule_from_source(
             "attachments": event.attachments,
             "metadata": event.metadata,
         });
-        let run = match crate::recipes::engine::start(
+        let run = match crate::recipes::dag::start(
             crate::app_state::recipe_context(state),
             &schedule.workspace_id,
             recipe,
@@ -102,7 +102,7 @@ pub(crate) async fn execute_signal_routines(
                 "signal_source": source_number,
                 "text": text,
             });
-            if let Err(error) = crate::recipes::engine::start(
+            if let Err(error) = crate::recipes::dag::start(
                 crate::app_state::recipe_context(state),
                 &schedule.workspace_id,
                 recipe,
@@ -159,7 +159,7 @@ pub(crate) async fn execute_signal_routines(
                 "text": text,
                 "recipe_id": recipe.id,
             });
-            crate::recipes::engine::start(
+            crate::recipes::dag::start(
                 crate::app_state::recipe_context(state),
                 &index.workspace_id,
                 recipe.clone(),

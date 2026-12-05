@@ -75,7 +75,7 @@ async fn cancels_a_durable_run_and_exposes_nodes() {
     store::sync_run_nodes(&ctx.state.db, &run.id, &recipe.flow)
         .await
         .expect("nodes");
-    store::mark_node_running(&ctx.state.db, &run.id, 0)
+    store::mark_node_path(&ctx.state.db, &run.id, "s1", "RUNNING", None, None, None)
         .await
         .expect("running");
 

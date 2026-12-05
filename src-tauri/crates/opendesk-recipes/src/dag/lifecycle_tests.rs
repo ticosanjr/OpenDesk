@@ -1,4 +1,4 @@
-use super::replace_attachment;
+use super::finalize::replace_attachment;
 use super::start;
 use super::steps::{ensure_step_finished, mode_for_step};
 use crate::context::RecipeContext;
@@ -48,7 +48,7 @@ async fn dry_run_completes_without_dispatch() {
         opendesk_storage::events::EventBus::new(32),
         std::sync::Arc::new(opendesk_storage::secrets::SecretStore::new(&test.paths)),
     );
-    let yaml = "id: dry\nname: Dry\ntrigger:\n  type: MANUAL\n  config: {}\nsteps:\n  - id: s1\n    name: Um\n    prompt: oi\n";
+    let yaml = "id: dry\nname: Dry\ntrigger:\n  type: MANUAL\n  config: {}\nflow:\n  - type: step\n    id: s1\n    name: Um\n    prompt: oi\n";
     store::save_yaml(&test.db, &test.workspace_id, "dry", yaml)
         .await
         .expect("save");

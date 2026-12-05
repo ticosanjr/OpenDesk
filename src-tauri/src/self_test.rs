@@ -3,7 +3,7 @@
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    recipes::{engine, parser, store},
+    recipes::{dag, parser, store},
     script_tools as executor,
 };
 use opendesk_storage::repos::{recipe_files, schedules, script_tools, tasks};
@@ -397,7 +397,7 @@ async fn create_recipe(
     mode: SelfTestMode,
 ) -> Result<String, String> {
     let yaml = format!(
-        "id: {id}\nname: {id}\ntrigger:\n  type: MANUAL\n  config: {{}}\nsteps:\n  - id: s1\n    name: Um\n    prompt: Responda apenas OK\n"
+        "id: {id}\nname: {id}\ntrigger:\n  type: MANUAL\n  config: {{}}\nflow:\n  - type: step\n    id: s1\n    name: Um\n    prompt: Responda apenas OK\n"
     );
     let recipe = parser::parse(&yaml).map_err(|error| error.to_string())?;
     store::save_yaml(&state.db, workspace_id, id, &yaml)
@@ -406,7 +406,7 @@ async fn create_recipe(
     store::set_enabled(&state.db, workspace_id, id, true)
         .await
         .map_err(|error| error.to_string())?;
-    let run = engine::start(
+    let run = dag::start(
         crate::app_state::recipe_context(state),
         workspace_id,
         recipe,

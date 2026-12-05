@@ -90,7 +90,7 @@ mod tests {
             token: "AB12".into(),
             run_id: run.id.clone(),
             workspace_id: ctx.workspace_id.clone(),
-            interaction_type: "BINARY_GATE".into(),
+            interaction_type: "APPROVAL".into(),
             title: "Aprovar".into(),
             message_body: "Seguir?".into(),
             options: vec![],

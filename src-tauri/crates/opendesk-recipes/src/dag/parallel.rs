@@ -1,5 +1,5 @@
 use crate::{
-    engine::finish,
+    dag::finalize::finish,
     error::{AppError, AppResult},
     parser, store,
 };

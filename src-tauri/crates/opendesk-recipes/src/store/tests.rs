@@ -12,7 +12,7 @@ async fn indexes_saves_and_runs_recipe() {
         .execute(&pool)
         .await
         .expect("ws");
-    let yaml = "id: teste\nname: Teste\ntrigger:\n  type: MANUAL\n  config: {}\nsteps:\n  - id: s1\n    name: Um\n    prompt: oi\n";
+    let yaml = "id: teste\nname: Teste\ntrigger:\n  type: MANUAL\n  config: {}\nflow:\n  - type: step\n    id: s1\n    name: Um\n    prompt: oi\n";
     let index = save_yaml(&pool, "ws-1", "teste", yaml).await.expect("save");
     assert_eq!(index.id, "teste");
     let recipe = crate::parser::parse(yaml).expect("parse");
@@ -35,7 +35,7 @@ async fn indexes_saves_and_runs_recipe() {
         "8F2A",
         &run,
         "h1",
-        "BINARY_GATE",
+        "APPROVAL",
         "Receita teste",
         "Aprovar o checkpoint?",
         &serde_json::json!({ "recipe_name": "Receita teste" }),
@@ -91,7 +91,7 @@ async fn same_recipe_id_is_scoped_per_workspace() {
             .expect("ws");
         std::fs::write(
                 root.join(".opencode/recipes/shared.yaml"),
-                "id: shared\nname: Compartilhada\ntrigger:\n  type: MANUAL\n  config: {}\nsteps:\n  - id: s1\n    name: Um\n    prompt: oi\n",
+                "id: shared\nname: Compartilhada\ntrigger:\n  type: MANUAL\n  config: {}\nflow:\n  - type: step\n    id: s1\n    name: Um\n    prompt: oi\n",
             )
             .expect("yaml");
         sync_workspace(&pool, workspace, &root).await.expect("sync");
@@ -126,7 +126,7 @@ async fn concurrent_reconciliation_keeps_all_recipes() {
         std::fs::write(
                 dir.join(format!("{id}.yaml")),
                 format!(
-                    "id: {id}\nname: {id}\ntrigger:\n  type: MANUAL\n  config: {{}}\nsteps:\n  - id: s1\n    name: Um\n    prompt: oi\n"
+                    "id: {id}\nname: {id}\ntrigger:\n  type: MANUAL\n  config: {{}}\nflow:\n  - type: step\n    id: s1\n    name: Um\n    prompt: oi\n"
                 ),
             )
             .expect("yaml");
@@ -177,7 +177,7 @@ async fn new_recipes_start_disabled_and_edits_preserve_the_flag() {
 #[tokio::test]
 async fn persists_nodes_and_cancel_flag() {
     let ctx = crate::test_support::context().await;
-    let yaml = "id: durable\nname: Durable\ntrigger:\n  type: MANUAL\n  config: {}\nflow:\n  - type: step\n    id: s1\n    name: Passo 1\n    prompt: oi\n  - type: hitl\n    id: h1\n    interaction_type: BINARY_GATE\n    prompt_template: ok?\n  - type: sink\n    sink_type: DOC_COMPILER\n    config: {}\n";
+    let yaml = "id: durable\nname: Durable\ntrigger:\n  type: MANUAL\n  config: {}\nflow:\n  - type: step\n    id: s1\n    name: Passo 1\n    prompt: oi\n  - type: hitl\n    id: h1\n    interaction_type: APPROVAL\n    prompt_template: ok?\n  - type: sink\n    sink_type: DOC_COMPILER\n    config: {}\n";
     let recipe = crate::parser::parse(yaml).expect("recipe");
     save_yaml(&ctx.db, &ctx.workspace_id, "durable", yaml)
         .await
@@ -202,15 +202,18 @@ async fn persists_nodes_and_cancel_flag() {
     assert_eq!(nodes[1].kind, "hitl");
     assert_eq!(nodes[2].kind, "sink");
 
-    mark_node_running(&ctx.db, &run.id, 0)
+    let first_path = nodes[0].node_path.clone().expect("node path");
+    mark_node_path(&ctx.db, &run.id, &first_path, "RUNNING", None, None, None)
         .await
         .expect("running");
-    mark_node_done(
+    mark_node_path(
         &ctx.db,
         &run.id,
-        0,
+        &first_path,
+        "DONE",
         Some(&serde_json::json!({"ok": true})),
         Some("s"),
+        None,
     )
     .await
     .expect("done");
@@ -405,7 +408,7 @@ async fn concurrent_saves_keep_one_valid_recipe_file() {
         .execute(&pool)
         .await
         .expect("ws");
-    let yaml = "id: corrida\nname: Corrida\ntrigger:\n  type: MANUAL\n  config: {}\nsteps:\n  - id: s1\n    name: Um\n    prompt: oi\n";
+    let yaml = "id: corrida\nname: Corrida\ntrigger:\n  type: MANUAL\n  config: {}\nflow:\n  - type: step\n    id: s1\n    name: Um\n    prompt: oi\n";
     let (first, second) = tokio::join!(
         save_yaml(&pool, "ws-1", "corrida", yaml),
         save_yaml(&pool, "ws-1", "corrida", yaml),

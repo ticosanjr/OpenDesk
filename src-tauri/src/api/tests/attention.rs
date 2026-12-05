@@ -32,7 +32,7 @@ async fn attention_returns_human_questions_and_hides_automation_tasks() {
         "TOKEN",
         &run,
         "checkpoint-1",
-        "BINARY_GATE",
+        "APPROVAL",
         "Receita de atenção",
         "Aprovar o envio do relatório?",
         &json!({ "next_step": "Publicar" }),
