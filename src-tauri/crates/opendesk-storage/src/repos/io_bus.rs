@@ -3,15 +3,49 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 use uuid::Uuid;
 
-#[path = "io_bus_migration.rs"]
-mod io_bus_migration;
 #[path = "io_bus_poller.rs"]
 mod io_bus_poller;
 #[path = "io_bus_validation.rs"]
 mod validation;
-pub use io_bus_migration::{all_inbound, all_outbound, set_inbound_config, set_outbound_config};
 pub use io_bus_poller::*;
 use validation::*;
+
+/// Every inbound row, including disabled ones. Used by diagnostics and by the
+/// secret guard so plaintext/config references never survive just because a
+/// source is turned off.
+pub async fn all_inbound(pool: &SqlitePool) -> AppResult<Vec<InboundSource>> {
+    let query =
+        format!("SELECT {INBOUND_COLUMNS} FROM io_inbound_sources ORDER BY workspace_id, name");
+    Ok(sqlx::query_as::<_, InboundSource>(&query)
+        .fetch_all(pool)
+        .await?)
+}
+
+pub async fn all_outbound(pool: &SqlitePool) -> AppResult<Vec<OutboundSink>> {
+    let query =
+        format!("SELECT {OUTBOUND_COLUMNS} FROM io_outbound_sinks ORDER BY workspace_id, name");
+    Ok(sqlx::query_as::<_, OutboundSink>(&query)
+        .fetch_all(pool)
+        .await?)
+}
+
+pub async fn set_inbound_config(pool: &SqlitePool, id: &str, config_json: &str) -> AppResult<()> {
+    sqlx::query("UPDATE io_inbound_sources SET config_json = ? WHERE id = ?")
+        .bind(config_json)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn set_outbound_config(pool: &SqlitePool, id: &str, config_json: &str) -> AppResult<()> {
+    sqlx::query("UPDATE io_outbound_sinks SET config_json = ? WHERE id = ?")
+        .bind(config_json)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct InboundSource {

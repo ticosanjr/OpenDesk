@@ -1,7 +1,7 @@
 # Arquitetura OpenDesk V2
 
 Documento único da arquitetura. Produto e requisitos ficam em `SPEC.md`; decisões
-históricas da V1 em `docs/archive/v1/decisions/`.
+arquiteturais em `docs/decisions/`.
 
 ## 1. Princípios
 

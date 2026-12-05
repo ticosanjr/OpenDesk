@@ -7,8 +7,7 @@ OpenCode permanecendo nos arquivos nativos do disco.
 > **Status:** release 1.7.1, fundação V2 (Ondas 1 e consolidação do storage concluídas; Ondas 2–4 em andamento). O desktop
 > continua sendo a interface principal; `opendeskd`, PWA e CLI operam o mesmo
 > estado sem duplicar regra. Produto e requisitos em [SPEC.md](SPEC.md),
-> arquitetura em [ARCHITECTURE.md](ARCHITECTURE.md); histórico V1 congelado em
-> [docs/archive/v1](docs/archive/v1).
+> arquitetura em [ARCHITECTURE.md](ARCHITECTURE.md).
 > Repositório: <https://github.com/ticosanjr/OpenDesk>.
 
 ## O que já funciona
@@ -284,9 +283,7 @@ docs/                       plano, decisões e histórico
 - [ARCHITECTURE.md](ARCHITECTURE.md) — os 8 crates, storage e fluxos
 - [DESIGN.md](DESIGN.md) — sistema visual
 - [ADR 0200 — Fundação V2](docs/decisions/0200-v2-foundation.md)
-- [Auditoria de schema V1 → V2](docs/v2-migration-audit.md)
-- [Progresso V2](docs/v2-progress.md)
-- [Plano de fechamento](docs/fechamento-opendesk-plan.md) — Vault, DAG 2.0, prompts e I/O unificado
-- [Histórico V1](docs/archive/v1/) — decisões, progresso e releases congelados
+- [Decisões arquiteturais V2](docs/decisions/)
+- [Notas de release](docs/releases/)
 - [Contrato OpenCode V2](docs/protocol/opencode-v2.md)
 - [Fluxo de release](docs/release-flow.md)

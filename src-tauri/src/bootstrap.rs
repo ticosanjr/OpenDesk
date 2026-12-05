@@ -10,7 +10,6 @@ use std::sync::{Arc, OnceLock};
 #[cfg(feature = "desktop")]
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 #[cfg(feature = "desktop")]
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tracing_subscriber::EnvFilter;
 
 static LOG_GUARD: OnceLock<tracing_appender::non_blocking::WorkerGuard> = OnceLock::new();
@@ -137,98 +136,6 @@ pub(crate) fn init_logging() {
 }
 
 #[cfg(feature = "desktop")]
-/// Restart through the outer AppImage when applicable. Re-executing the inner
-/// binary while the AppImage runtime unmounts can kill the new process.
-fn relaunch(app: &tauri::AppHandle) {
-    let executable = std::env::var_os("APPIMAGE")
-        .map(std::path::PathBuf::from)
-        .or_else(|| std::env::current_exe().ok());
-    if let Some(executable) = executable {
-        #[cfg(target_os = "linux")]
-        {
-            let _ = std::process::Command::new("setsid")
-                .arg(&executable)
-                .spawn();
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
-            let _ = std::process::Command::new(&executable).spawn();
-        }
-    }
-    app.exit(0);
-}
-
-#[cfg(feature = "desktop")]
-pub(crate) fn offer_v1_migration(app: tauri::AppHandle, paths: AppPaths, version: i64) {
-    let out = paths.data_dir.join(format!(
-        "v1-export-{}",
-        chrono::Utc::now().format("%Y%m%d-%H%M%S")
-    ));
-    let message = format!(
-        "Banco OpenDesk V1 detectado (schema {version}).\n\n\
-         Os dados serão exportados para:\n{}\n\n\
-         O arquivo antigo será preservado como opendesk.db.v1-<data> e o OpenDesk \
-         iniciará com um banco V2 novo.",
-        out.display()
-    );
-    let app_for_dialog = app.clone();
-    app.dialog()
-        .message(message)
-        .title("OpenDesk — banco V1")
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            "Exportar e continuar".into(),
-            "Sair".into(),
-        ))
-        .show(move |accepted| {
-            if !accepted {
-                let app = app_for_dialog.clone();
-                let handle = app.clone();
-                let _ = app.run_on_main_thread(move || handle.exit(0));
-                return;
-            }
-            let app = app_for_dialog.clone();
-            std::thread::spawn(move || {
-                let result = tauri::async_runtime::block_on(opendesk_storage::legacy::migrate_v1(
-                    &paths, &out,
-                ));
-                match result {
-                    Ok(summary) => {
-                        tracing::info!(
-                            export = %summary.out.display(),
-                            workspaces = summary.workspaces,
-                            recipes = summary.recipes,
-                            settings = summary.settings,
-                            "V1 database exported; restarting with a fresh V2 database"
-                        );
-                        let app = app.clone();
-                        let handle = app.clone();
-                        let _ = app.run_on_main_thread(move || relaunch(&handle));
-                    }
-                    Err(error) => {
-                        tracing::error!(error = %error, "V1 database migration failed");
-                        let app = app.clone();
-                        let handle = app.clone();
-                        let _ = app.run_on_main_thread(move || {
-                            let exit_handle = handle.clone();
-                            handle
-                                .dialog()
-                                .message(format!(
-                                    "Falha ao exportar/migrar o banco V1:\n\n{error:#}"
-                                ))
-                                .title("OpenDesk")
-                                .kind(MessageDialogKind::Error)
-                                .buttons(MessageDialogButtons::Ok)
-                                .show(move |_| {
-                                    exit_handle.exit(1);
-                                });
-                        });
-                    }
-                }
-            });
-        });
-}
-
 /// Report a fatal startup error and leave with status 1. Headless entry points
 /// already own the process, so an explicit exit is clearer than a panic.
 fn fatal(message: String) -> ! {

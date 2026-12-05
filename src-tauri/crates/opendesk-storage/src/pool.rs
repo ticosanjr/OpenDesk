@@ -162,9 +162,8 @@ async fn guard_legacy(pool: &SqlitePool, path: &Path) -> Result<()> {
             .unwrap_or(0);
     if max_version > 0 {
         bail!(
-            "banco OpenDesk V1 detectado (schema {max_version}) em {}. Exporte com \
-             `opendesk migrate-v1-export --db {} --out <dir>` e inicie o V2 com um arquivo novo.",
-            path.display(),
+            "banco OpenDesk V1 detectado (schema {max_version}) em {}. \
+             Esta versão é v2-only: use um banco novo ou restaure um backup V2.",
             path.display()
         );
     }
@@ -325,7 +324,7 @@ mod tests {
         let error = Storage::open(&path).await.expect_err("v1 refused");
         let message = format!("{error:#}");
         assert!(message.contains("V1"), "{message}");
-        assert!(message.contains("migrate-v1-export"), "{message}");
+        assert!(message.contains("v2-only"), "{message}");
     }
 
     #[tokio::test]

@@ -37,7 +37,6 @@ mod test_support;
 #[cfg(feature = "desktop")]
 mod tray;
 mod updates;
-mod v1_export;
 mod vault_bitwarden;
 mod voice;
 
@@ -96,7 +95,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_global_shortcut::ShortcutState;
 
 #[cfg(feature = "desktop")]
-use bootstrap::{init_logging, install_shutdown_handlers, offer_v1_migration, open_capture};
+use bootstrap::{init_logging, install_shutdown_handlers, open_capture};
 
 #[cfg(feature = "desktop")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -149,14 +148,6 @@ pub fn run() {
                             ShellState::Remote(Arc::new(RemoteShell::new(endpoint, paths)))
                         }
                         ProbeOutcome::Embedded => {
-                            // The V2 schema refuses a V1 database. Offer the export
-                            // before acquiring locks, showing the window or the tray.
-                            if let Some(version) = tauri::async_runtime::block_on(
-                                opendesk_storage::legacy::legacy_version(&paths.db_path),
-                            )? {
-                                offer_v1_migration(app.handle().clone(), paths, version);
-                                return Ok(());
-                            }
                             let Some(lock) = ServerLock::acquire(&paths)? else {
                                 let pid = ServerLock::pid(&paths)
                                     .map(|pid| pid.to_string())
@@ -282,14 +273,10 @@ pub fn run_cli(args: Vec<String>) {
     cli::run(args);
 }
 
-/// `opendesk migrate-v1-export`: reachable from the AppImage, which does not
-/// ship the separate `opendesk-cli` binary.
+/// `opendesk repair-db`: reachable from the AppImage, which does not ship the
+/// separate `opendesk-cli` binary.
 pub fn run_repair_db(args: Vec<String>) {
     repair_db::run(args);
-}
-
-pub fn run_v1_export(args: Vec<String>) {
-    v1_export::run(args);
 }
 
 /// `opendeskd` entry point. Kept as a thin alias so future service packaging

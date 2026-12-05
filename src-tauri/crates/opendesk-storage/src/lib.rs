@@ -1,6 +1,6 @@
 //! OpenDesk SQLite storage.
 //!
-//! - `pool`: connection options, pragmas, legacy-V1 guard and migrations;
+//! - `pool`: connection options, pragmas, V1 refusal guard and migrations;
 //! - `writer`: the serialized write side (one connection);
 //! - `write_buffer`: coalescing batch for heartbeats and presence;
 //! - `repos`: repositories. `conversations` is the unified chat/comment/HITL/
@@ -11,7 +11,6 @@ pub mod dedupe;
 pub mod error;
 pub mod events;
 pub mod integrity;
-pub mod legacy;
 pub mod maintenance;
 pub mod paths;
 pub mod pool;

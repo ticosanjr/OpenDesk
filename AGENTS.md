@@ -5,7 +5,7 @@
 OpenDesk é um desktop app Tauri v2 (Rust) + React que governa o OpenCode V2.
 O documento mestre atual é `SPEC.md`. A base
 original foi escrita para o OpenCode V1; **a implementação é V2-only** (ver
-`docs/archive/v1/decisions/0001-opencode-v2-only.md`).
+`docs/decisions/0200-v2-foundation.md`).
 
 ## Regras invioláveis
 
@@ -107,7 +107,7 @@ npm run clean:deep     # remove target e node_modules (build frio depois)
 - TypeScript estrito, sem `any` novo; componentes em `src/components`.
 - Eventos WS sempre `{ event_id, event_type, payload }`; ao perder eventos,
   emitir `ResyncRequired` e refazer o snapshot.
-- Toda mudança de comportamento atualiza `docs/v2-progress.md`.
+- Toda mudança de comportamento relevante vira nota em `docs/releases/` ou ADR em `docs/decisions/`.
 - Toda decisão arquitetural nova vira um ADR em `docs/decisions/` (V2 a partir de 0200).
 - Rode `cargo fmt` antes de finalizar.
 
@@ -179,7 +179,7 @@ O programa v1.0 (ondas 0–9) está concluído: control plane, daemon/PWA/auth,
 harnesses plugáveis, canais/trust, handoffs, memória com ACL, MCP Hub,
 sandbox/computer-use, voz e multi-node. A 1.1.0 fechou passkeys WebAuthn,
 bootstrap compartilhado desktop/daemon e TUI. As decisões estão em ADRs
-0062–0075 e as notas em `docs/archive/v1/releases/`. A 1.2.0 adicionou o worker remoto
+0062–0075. A 1.2.0 adicionou o worker remoto
 (`opendesk node run`) e passou a publicar `opendeskd` no release.
 A 1.8.0 fechou as fases F0–F7 do plano de fechamento: Credential Vault
 zero-exposure, importação Bitwarden, prompts blindados com orçamento de contexto,

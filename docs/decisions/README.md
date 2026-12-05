@@ -1,7 +1,7 @@
 # Decisões (V2)
 
-ADRs da refatoração V2 começam em **0200**. As decisões da V1 (0001–0163) estão
-congeladas em [`docs/archive/v1/decisions/`](../archive/v1/decisions/).
+ADRs da refatoração V2 começam em **0200**. A documentação histórica da V1 foi
+removida na refatoração v2-only.
 
 - [0200 — Fundação V2](0200-v2-foundation.md)
 - [0201 — Onda 2 (início): engine, recipes e parser](0201-wave2-engine-slice.md)

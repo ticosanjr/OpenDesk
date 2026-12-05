@@ -1,7 +1,7 @@
 # OpenDesk — Especificação
 
 Fonte única de produto e requisitos. Arquitetura em `ARCHITECTURE.md`; design
-visual em `DESIGN.md`; histórico V1 em `docs/archive/v1/`.
+visual em `DESIGN.md`; decisões em `docs/decisions/`.
 
 ## 1. Produto
 

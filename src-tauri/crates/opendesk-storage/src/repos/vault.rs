@@ -16,13 +16,10 @@ use sqlx::{FromRow, SqlitePool};
 mod acl;
 #[path = "vault_import.rs"]
 mod import;
-#[path = "vault_legacy.rs"]
-mod legacy;
 #[path = "vault_resolve.rs"]
 mod resolve;
 pub use acl::{list_acl, set_acl};
 pub use import::import_env;
-pub use legacy::migrate_legacy_io_secrets;
 pub use resolve::{list_audit, resolve_for_edge};
 
 pub const KINDS: [&str; 6] = [
