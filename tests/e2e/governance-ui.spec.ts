@@ -23,7 +23,7 @@ async function createAgent(
   expect(response.ok()).toBeTruthy();
 }
 
-test("governance edits profiles, creates goals and delegates with approval", async ({
+test("governance edits profiles, creates goals and opens handoffs", async ({
   page,
   request,
 }) => {
@@ -84,54 +84,9 @@ test("governance edits profiles, creates goals and delegates with approval", asy
   await goal.getByRole("button", { name: "Criar meta" }).click();
   await expect(page.getByText("Publicar 4 relatórios").first()).toBeVisible();
 
-  await page.getByRole("tab", { name: "Delegações" }).click();
-  const delegations = page
-    .locator("section")
-    .filter({ hasText: "Delegações" })
-    .filter({ hasText: "agente → agente" })
-    .first();
-  await delegations
-    .getByRole("combobox", { name: "De", exact: true })
-    .selectOption("lead");
-  await delegations
-    .getByRole("combobox", { name: "Para", exact: true })
-    .selectOption("build");
-  await delegations
-    .getByRole("textbox", { name: "Título", exact: true })
-    .fill("Revisar entregáveis");
-  await delegations
-    .getByRole("textbox", { name: "Prompt", exact: true })
-    .fill("Revise os entregáveis e proponha ajustes.");
-  await page.getByRole("button", { name: "Solicitar delegação" }).click();
-  await expect(page.getByText("Revisar entregáveis").first()).toBeVisible();
-  await page.getByRole("button", { name: "Aprovar e executar" }).click();
-
-  await expect
-    .poll(async () => {
-      const response = await request.get(
-        `${auth.baseURL}/api/governance?workspace_id=${workspace.id}`,
-        { headers: auth.headers },
-      );
-      const body = (await response.json()) as {
-        delegations: Array<{ title: string; status: string; task_id?: string | null }>;
-      };
-      return body.delegations.find((item) => item.title === "Revisar entregáveis");
-    })
-    .toMatchObject({ status: "APPROVED" });
-
-  const tasks = await request.get(
-    `${auth.baseURL}/api/tasks?workspace_id=${workspace.id}`,
-    { headers: auth.headers },
-  );
-  const taskList = (await tasks.json()) as Array<{
-    title: string;
-    origin: string;
-  }>;
-  expect(
-    taskList.some(
-      (task) => task.title === "[Delegação] Revisar entregáveis" && task.origin === "DELEGATION",
-    ),
-  ).toBe(true);
+  await page.getByRole("tab", { name: "Handoffs" }).click();
+  await expect(page.getByText("Handoffs de tarefa").first()).toBeVisible();
+  await expect(page.getByText("Nenhum handoff").first()).toBeVisible();
 });
 
 test("governance heartbeat creates a task without executing when the engine is offline", async ({

@@ -76,36 +76,34 @@ pub fn list_mcp_servers(document: &ConfigDocument) -> Vec<McpServer> {
     let Some(mcp) = document.parsed.get("mcp").and_then(Value::as_object) else {
         return Vec::new();
     };
-
-    let mut result = Vec::new();
-    // V1: servers live directly under `mcp`.
-    for (name, server) in mcp {
-        if name == "servers" || !is_mcp_server(server) {
-            continue;
-        }
-        result.push(McpServer {
+    let Some(servers) = mcp.get("servers").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    let mut result = servers
+        .iter()
+        .map(|(name, server)| McpServer {
             name: name.clone(),
             server: normalize_mcp_server(server.clone()),
-        });
-    }
-    // V2: servers live under `mcp.servers` and win over a same-name V1 entry.
-    if let Some(servers) = mcp.get("servers").and_then(Value::as_object) {
-        for (name, server) in servers {
-            result.retain(|entry| &entry.name != name);
-            result.push(McpServer {
-                name: name.clone(),
-                server: normalize_mcp_server(server.clone()),
-            });
-        }
-    }
+        })
+        .collect::<Vec<_>>();
     result.sort_by(|left, right| left.name.cmp(&right.name));
     result
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum McpShape {
-    V1,
-    V2,
+/// Rejects the legacy V1 layout where servers lived directly under `mcp`.
+pub fn validate_mcp_shape(parsed: &Value) -> AppResult<()> {
+    let Some(mcp) = parsed.get("mcp").and_then(Value::as_object) else {
+        return Ok(());
+    };
+    if mcp.contains_key("servers") || mcp.is_empty() {
+        return Ok(());
+    }
+    if mcp.values().any(is_mcp_server) {
+        return Err(AppError::BadRequest(
+            "MCP V1 não suportado: mova os servidores para 'mcp.servers' (OpenCode V2)".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn is_mcp_server(value: &Value) -> bool {
@@ -115,23 +113,7 @@ fn is_mcp_server(value: &Value) -> bool {
             || value.get("url").is_some())
 }
 
-fn mcp_shape(parsed: &Value) -> McpShape {
-    let Some(mcp) = parsed.get("mcp").and_then(Value::as_object) else {
-        return McpShape::V2;
-    };
-    if mcp.get("servers").and_then(Value::as_object).is_some() {
-        return McpShape::V2;
-    }
-    if mcp.is_empty() || mcp.values().all(is_mcp_server) {
-        return McpShape::V1;
-    }
-    McpShape::V2
-}
-
 fn normalize_mcp_server(mut server: Value) -> Value {
-    if let Some(enabled) = server.get("enabled").and_then(Value::as_bool) {
-        server["disabled"] = Value::Bool(!enabled);
-    }
     if !server
         .get("disabled")
         .map(Value::is_boolean)
@@ -140,31 +122,6 @@ fn normalize_mcp_server(mut server: Value) -> Value {
         server["disabled"] = Value::Bool(false);
     }
     server
-}
-
-fn server_for_shape(server: &Value, shape: McpShape) -> Value {
-    let mut value = server.clone();
-    match shape {
-        McpShape::V1 => {
-            let disabled = value
-                .get("disabled")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            value["enabled"] = Value::Bool(!disabled);
-            if let Some(object) = value.as_object_mut() {
-                object.remove("disabled");
-            }
-        }
-        McpShape::V2 => {
-            if let Some(enabled) = value.get("enabled").and_then(Value::as_bool) {
-                value["disabled"] = Value::Bool(!enabled);
-                if let Some(object) = value.as_object_mut() {
-                    object.remove("enabled");
-                }
-            }
-        }
-    }
-    value
 }
 
 pub fn upsert_mcp_server(
@@ -184,16 +141,13 @@ pub fn upsert_mcp_server(
     let current = read_text(path)?
         .map(|snapshot| snapshot.content)
         .unwrap_or_else(|| DEFAULT_CONFIG.to_string());
-    let shape = mcp_shape(&parse_jsonc(&current)?);
-    let value = json_to_cst(&server_for_shape(server, shape));
+    validate_mcp_shape(&parse_jsonc(&current)?)?;
+    let value = json_to_cst(&normalize_mcp_server(server.clone()));
 
     let root = parse_cst(&current)?;
     let root_object = root.object_value_or_set();
     let mcp = root_object.object_value_or_set("mcp");
-    let container = match shape {
-        McpShape::V2 => mcp.object_value_or_set("servers"),
-        McpShape::V1 => mcp,
-    };
+    let container = mcp.object_value_or_set("servers");
     match container.get(&name) {
         Some(property) => property.set_value(value),
         None => {
@@ -215,25 +169,15 @@ pub fn delete_mcp_server(
     let name = validate_slug(name, false)?;
     let snapshot =
         read_text(path)?.ok_or_else(|| AppError::NotFound(format!("config {}", path.display())))?;
-    let shape = mcp_shape(&parse_jsonc(&snapshot.content)?);
+    validate_mcp_shape(&parse_jsonc(&snapshot.content)?)?;
 
     let root = parse_cst(&snapshot.content)?;
     let root_object = root.object_value_or_set();
-    if let Some(mcp) = root_object.object_value("mcp") {
-        match shape {
-            McpShape::V2 => {
-                if let Some(servers) = mcp.object_value("servers")
-                    && let Some(property) = servers.get(&name)
-                {
-                    property.remove();
-                }
-            }
-            McpShape::V1 => {
-                if let Some(property) = mcp.get(&name) {
-                    property.remove();
-                }
-            }
-        }
+    if let Some(mcp) = root_object.object_value("mcp")
+        && let Some(servers) = mcp.object_value("servers")
+        && let Some(property) = servers.get(&name)
+    {
+        property.remove();
     }
 
     let content = root.to_string();
@@ -414,7 +358,7 @@ mod mcp_shape_tests {
     use tempfile::TempDir;
 
     #[test]
-    fn preserves_v1_direct_mcp_shape_and_enabled_flag() {
+    fn rejects_v1_direct_mcp_shape() {
         let temp = TempDir::new().expect("temp");
         let path = temp.path().join("opencode.jsonc");
         std::fs::write(
@@ -427,8 +371,7 @@ mod mcp_shape_tests {
         )
         .expect("config");
         let backups = temp.path().join("backups");
-
-        let document = upsert_mcp_server(
+        let error = upsert_mcp_server(
             &path,
             "rea",
             &serde_json::json!({
@@ -439,24 +382,12 @@ mod mcp_shape_tests {
             None,
             &backups,
         )
-        .expect("upsert");
-        assert!(document.parsed.pointer("/mcp/rea").is_some());
-        assert!(document.parsed.pointer("/mcp/servers").is_none());
-        assert_eq!(
-            document
-                .parsed
-                .pointer("/mcp/rea/enabled")
-                .and_then(Value::as_bool),
-            Some(false)
-        );
-        assert!(document.parsed.pointer("/mcp/rea/disabled").is_none());
+        .expect_err("V1 shape");
+        assert!(error.to_string().contains("mcp.servers"), "{error}");
 
-        let servers = list_mcp_servers(&document);
-        assert_eq!(servers.len(), 1);
-        assert_eq!(
-            servers[0].server.get("disabled").and_then(Value::as_bool),
-            Some(true)
-        );
+        let document = read_document(&path).expect("document");
+        assert!(validate_mcp_shape(&document.parsed).is_err());
+        assert!(list_mcp_servers(&document).is_empty());
     }
 
     #[test]

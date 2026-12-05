@@ -22,18 +22,14 @@ pub struct ImapConfig {
     pub mailbox: String,
     #[serde(default = "default_interval")]
     pub interval_secs: u64,
-    /// Deprecated: the connection always uses implicit TLS. Kept so old configs
-    /// keep parsing; it never disables certificate validation.
-    #[serde(default = "default_true")]
-    pub tls: bool,
     /// Explicit, insecure opt-in for self-signed certificates: the IMAP
     /// password can be intercepted by anyone able to impersonate the server.
     #[serde(default)]
     pub allow_invalid_certs: bool,
 }
 
-/// Certificate validation is the default and cannot be disabled by the legacy
-/// `tls` flag. Only the explicit `allow_invalid_certs` opt-in turns it off.
+/// Certificate validation is the default. Only the explicit
+/// `allow_invalid_certs` opt-in turns it off.
 fn validate_certificates(config: &ImapConfig) -> bool {
     !config.allow_invalid_certs
 }
@@ -46,9 +42,6 @@ fn default_mailbox() -> String {
 fn default_interval() -> u64 {
     60
 }
-fn default_true() -> bool {
-    true
-}
 
 pub async fn run(
     state: Arc<AppState>,
@@ -56,12 +49,6 @@ pub async fn run(
     cancel: CancellationToken,
 ) -> AppResult<()> {
     let config: ImapConfig = source_config(&source)?;
-    if !config.tls {
-        tracing::warn!(
-            source = %source.id,
-            "IMAP tls=false ignorado: a conexão usa TLS; a validação de certificado segue ativa"
-        );
-    }
     // We reconnect on every cycle. This keeps IDLE semantics (new mail is
     // picked up promptly) while surviving NAT/proxy idle timeouts; the interval
     // is the reconnect fallback, not a polling-only limitation.
@@ -328,9 +315,9 @@ mod tests {
     }
 
     #[test]
-    fn legacy_tls_flag_never_disables_certificate_validation() {
+    fn legacy_tls_field_is_ignored_and_tls_stays_validated() {
+        // Old configs may still carry `tls`; serde ignores the removed field.
         let legacy = config(r#"{"host":"imap.example","username":"u","tls":false}"#);
-        assert!(!legacy.tls);
         assert!(validate_certificates(&legacy));
 
         let insecure =
@@ -338,7 +325,6 @@ mod tests {
         assert!(!validate_certificates(&insecure));
 
         let default = config(r#"{"host":"imap.example","username":"u"}"#);
-        assert!(default.tls);
         assert!(!default.allow_invalid_certs);
         assert!(validate_certificates(&default));
     }

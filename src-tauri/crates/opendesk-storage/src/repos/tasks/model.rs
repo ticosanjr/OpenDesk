@@ -213,13 +213,6 @@ pub(super) const EFFORTS: [&str; 3] = ["low", "medium", "high"];
 
 pub(super) fn validate_status(status: &str) -> AppResult<String> {
     let status = status.trim().to_uppercase();
-    // Legacy clients and old queue jobs may still send BACKLOG. It no longer
-    // exists as a workflow stage, so it is normalized to TODO.
-    let status = if status == "BACKLOG" {
-        "TODO".to_string()
-    } else {
-        status
-    };
     if STATUSES.contains(&status.as_str()) {
         Ok(status)
     } else {

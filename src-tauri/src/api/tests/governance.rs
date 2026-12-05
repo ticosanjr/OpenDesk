@@ -1,7 +1,7 @@
 use super::*;
 
 #[tokio::test]
-async fn governance_profiles_goals_and_delegations_round_trip() {
+async fn governance_profiles_and_goals_round_trip() {
     let ctx = test_support::context().await;
     let workspace = format!("?workspace_id={}", ctx.workspace_id);
     std::fs::create_dir_all(ctx.workspace_root.join(".opencode/agents")).expect("agents dir");
@@ -55,32 +55,6 @@ async fn governance_profiles_goals_and_delegations_round_trip() {
     .await;
     assert_eq!(status, StatusCode::OK, "goal: {goal}");
     assert_eq!(goal["current_value"], 1.0);
-
-    let (status, delegation) = call(
-        &ctx,
-        Method::POST,
-        &format!("/api/governance/delegations{workspace}"),
-        Some(json!({
-            "from_agent": "build",
-            "to_agent": "global-agent",
-            "title": "Revisar fontes",
-            "prompt": "Revise as fontes e proponha um resumo."
-        })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "delegation: {delegation}");
-    assert_eq!(delegation["status"], "PENDING");
-    let id = delegation["id"].as_str().expect("id");
-
-    let (status, rejected) = call(
-        &ctx,
-        Method::POST,
-        &format!("/api/governance/delegations/{id}/resolve{workspace}"),
-        Some(json!({ "approved": false, "resolved_by": "test" })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(rejected["status"], "REJECTED");
 
     let (status, overview) = call(
         &ctx,

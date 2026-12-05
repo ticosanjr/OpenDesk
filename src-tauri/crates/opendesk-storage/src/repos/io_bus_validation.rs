@@ -88,11 +88,6 @@ pub(super) fn sink_type(value: &str) -> AppResult<String> {
 
 pub(super) fn target_column(value: Option<&str>) -> AppResult<String> {
     let value = value.unwrap_or("TODO").trim().to_uppercase();
-    let value = if value == "BACKLOG" {
-        "TODO".to_string()
-    } else {
-        value
-    };
     const STATUSES: [&str; 6] = [
         "TODO",
         "IN_PROGRESS",

@@ -21,13 +21,6 @@ export type GoalValues = {
   status: string;
 };
 
-export type DelegationValues = {
-  fromAgent: string;
-  toAgent: string;
-  title: string;
-  prompt: string;
-};
-
 export function emptyProfile(): AgentProfileValues {
   return {
     role: "",

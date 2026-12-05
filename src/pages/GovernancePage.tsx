@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Activity,
+  CheckCircle2,
   Network,
   Plus,
   RefreshCw,
@@ -16,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
-import { DelegationsSection } from "@/components/governance/DelegationsSection";
 import { GoalModal } from "@/components/governance/GoalModal";
 import { GoalsSection } from "@/components/governance/GoalsSection";
 import { HandoffsSection } from "@/components/governance/HandoffsSection";
@@ -26,14 +26,11 @@ import { ProfileModal } from "@/components/governance/ProfileModal";
 import { StatCard } from "@/components/governance/StatCard";
 import type {
   AgentProfileValues,
-  DelegationValues,
   GoalValues,
 } from "@/components/governance/types";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api";
 import { formatUsd } from "@/lib/governance";
-import { links } from "@/lib/links";
 import type {
-  AgentDelegation,
   AgentGoal,
   GovernanceAgent,
   GovernanceOverview,
@@ -53,7 +50,7 @@ export function GovernancePage() {
 
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get("tab") ?? "agents";
-  const tab = ["agents", "goals", "delegations", "handoffs", "performance"].includes(requestedTab)
+  const tab = ["agents", "goals", "handoffs", "performance"].includes(requestedTab)
     ? requestedTab
     : "agents";
   function setTab(next: string) {
@@ -116,9 +113,8 @@ export function GovernancePage() {
   const profiles = data?.profiles ?? [];
   const goals = data?.goals ?? [];
   const performance = data?.performance ?? [];
-  const delegations = data?.delegations ?? [];
-  const pending = delegations.filter((item) => item.status === "PENDING");
   const activeGoals = goals.filter((goal) => goal.status === "ACTIVE");
+  const completedGoals = goals.filter((goal) => goal.status === "DONE").length;
   const budgetTotal = profiles.reduce(
     (sum, row) => sum + (row.profile.monthly_budget_usd ?? 0),
     0,
@@ -223,69 +219,6 @@ export function GovernancePage() {
     }
   }
 
-  async function createDelegation(input: DelegationValues) {
-    if (!input.fromAgent || !input.toAgent || input.fromAgent === input.toAgent) {
-      toast({
-        tone: "error",
-        title: "Escolha agentes diferentes",
-        description: "A delegação precisa sair de um agente e ir para outro.",
-      });
-      return;
-    }
-    setBusy("delegation");
-    try {
-      await apiPost(`/api/governance/delegations${query}`, {
-        from_agent: input.fromAgent,
-        to_agent: input.toAgent,
-        title: input.title.trim(),
-        prompt: input.prompt.trim(),
-        requested_by: "desktop",
-      });
-      await load();
-      toast({
-        tone: "success",
-        title: "Delegação solicitada",
-        description: "Ela precisa de aprovação antes de virar tarefa.",
-      });
-    } catch (cause) {
-      toast({
-        tone: "error",
-        title: "Não foi possível delegar",
-        description: cause instanceof Error ? cause.message : String(cause),
-      });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function resolveDelegation(
-    delegation: AgentDelegation,
-    approved: boolean,
-  ) {
-    setBusy(`delegation-${delegation.id}`);
-    try {
-      const result = await apiPost<AgentDelegation>(
-        `/api/governance/delegations/${delegation.id}/resolve${query}`,
-        { approved, resolved_by: "desktop" },
-      );
-      await load();
-      toast({
-        tone: approved ? "success" : "info",
-        title: approved ? "Delegação aprovada" : "Delegação rejeitada",
-        description: result.error ?? undefined,
-        href: result.task_id ? links.task(result.task_id) : undefined,
-      });
-    } catch (cause) {
-      toast({
-        tone: "error",
-        title: "Não foi possível resolver",
-        description: cause instanceof Error ? cause.message : String(cause),
-      });
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function heartbeat(agent: GovernanceAgent) {
     setBusy(`heartbeat-${agent.id}`);
     try {
@@ -360,10 +293,10 @@ export function GovernancePage() {
           hint={`${goals.length} no total`}
         />
         <StatCard
-          icon={<ShieldCheck size={13} />}
-          label="Delegações"
-          value={String(pending.length)}
-          hint={`${delegations.length} registradas`}
+          icon={<CheckCircle2 size={13} />}
+          label="Metas concluídas"
+          value={String(completedGoals)}
+          hint={`${goals.length} no total`}
         />
         </div>
       </Card>
@@ -374,7 +307,6 @@ export function GovernancePage() {
         items={[
           { id: "agents", label: "Agentes", icon: Users },
           { id: "goals", label: "Metas", icon: Target },
-          { id: "delegations", label: "Delegações", icon: Network },
           { id: "handoffs", label: "Handoffs", icon: ShieldCheck },
           { id: "performance", label: "Performance", icon: Activity },
         ]}
@@ -402,17 +334,6 @@ export function GovernancePage() {
               onNew={() => setGoalModal({})}
               onEdit={(goal) => setGoalModal({ goal })}
               onDelete={(goal) => void removeGoal(goal)}
-            />
-          ) : null}
-          {tab === "delegations" ? (
-            <DelegationsSection
-              agents={agents}
-              delegations={delegations}
-              busy={busy}
-              onCreate={(input) => void createDelegation(input)}
-              onResolve={(delegation, approved) =>
-                void resolveDelegation(delegation, approved)
-              }
             />
           ) : null}
           {tab === "handoffs" && activeWorkspaceId ? (

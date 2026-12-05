@@ -214,14 +214,6 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
             "/api/governance/goals/{id}",
             put(governance::update_goal).delete(governance::delete_goal),
         )
-        .route(
-            "/api/governance/delegations",
-            post(governance::create_delegation),
-        )
-        .route(
-            "/api/governance/delegations/{id}/resolve",
-            post(governance::resolve_delegation),
-        )
         .route("/api/learning", get(learning::overview))
         .route("/api/learning/lessons", post(learning::create_lesson))
         .route("/api/learning/settings", put(learning::update_settings))

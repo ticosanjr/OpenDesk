@@ -65,7 +65,7 @@ export const FEATURES: FeatureEntry[] = [
   { id: "studio.mcp.control", area: "Studio", spec: "control-mcp.spec.ts", test: "new workspace installs the control pack" },
 
   { id: "governance.profile", area: "Governança", spec: "governance-ui.spec.ts", test: "governance edits profiles" },
-  { id: "governance.delegation", area: "Governança", spec: "governance-ui.spec.ts", test: "governance edits profiles" },
+  { id: "governance.handoffs", area: "Governança", spec: "governance-ui.spec.ts", test: "governance edits profiles" },
   { id: "governance.heartbeat", area: "Governança", spec: "governance-ui.spec.ts", test: "governance heartbeat" },
 
   { id: "learning.scan", area: "Aprendizado", spec: "learning-loop.spec.ts", test: "learning scans a failure" },

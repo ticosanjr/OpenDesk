@@ -119,21 +119,35 @@ pub async fn inventory(state: &AppState, workspace_id: Option<&str>) -> AppResul
     let mut servers = Vec::new();
     let runtime = runtime_snapshot(state, Some(&workspace.root_path)).await;
 
-    let global = StudioPaths::new(None);
-    let global_doc = jsonc_editor::read_for_scope(&global, "global")?;
-    for server in jsonc_editor::list_mcp_servers(&global_doc) {
-        servers.push(to_hub(server, "global", &workspace_id, runtime.as_deref()));
-    }
-
-    let local = StudioPaths::new(Some(std::path::PathBuf::from(&workspace.root_path)));
-    let workspace_doc = jsonc_editor::read_for_scope(&local, "workspace")?;
-    for server in jsonc_editor::list_mcp_servers(&workspace_doc) {
-        servers.push(to_hub(
-            server,
+    for (scope, paths) in [
+        ("global", StudioPaths::new(None)),
+        (
             "workspace",
-            &workspace_id,
-            runtime.as_deref(),
-        ));
+            StudioPaths::new(Some(std::path::PathBuf::from(&workspace.root_path))),
+        ),
+    ] {
+        let document = match jsonc_editor::read_for_scope(&paths, scope) {
+            Ok(document) => document,
+            Err(error) => {
+                servers.push(invalid_scope_entry(
+                    scope,
+                    &workspace_id,
+                    &error.to_string(),
+                ));
+                continue;
+            }
+        };
+        if let Err(error) = jsonc_editor::validate_mcp_shape(&document.parsed) {
+            servers.push(invalid_scope_entry(
+                scope,
+                &workspace_id,
+                &error.to_string(),
+            ));
+            continue;
+        }
+        for server in jsonc_editor::list_mcp_servers(&document) {
+            servers.push(to_hub(server, scope, &workspace_id, runtime.as_deref()));
+        }
     }
     servers.sort_by(|left, right| {
         left.scope
@@ -141,6 +155,22 @@ pub async fn inventory(state: &AppState, workspace_id: Option<&str>) -> AppResul
             .then_with(|| left.name.cmp(&right.name))
     });
     Ok(servers)
+}
+
+fn invalid_scope_entry(scope: &str, workspace_id: &str, detail: &str) -> HubServer {
+    HubServer {
+        name: format!("{scope}-config"),
+        scope: scope.to_string(),
+        workspace_id: workspace_id.to_string(),
+        transport: "invalid".into(),
+        disabled: true,
+        command: None,
+        url: None,
+        server: Value::Null,
+        health: "invalid".into(),
+        detail: Some(detail.to_string()),
+        runtime: None,
+    }
 }
 
 fn to_hub(
@@ -163,14 +193,7 @@ fn to_hub(
         .server
         .get("disabled")
         .and_then(Value::as_bool)
-        .unwrap_or_else(|| {
-            server
-                .server
-                .get("enabled")
-                .and_then(Value::as_bool)
-                .map(|enabled| !enabled)
-                .unwrap_or(false)
-        });
+        .unwrap_or(false);
     let runtime_entry = runtime.and_then(|list| {
         list.iter()
             .find(|entry| {
@@ -317,13 +340,13 @@ pub async fn toggle(
 ) -> AppResult<()> {
     let path = config_path(state, scope, workspace_id).await?;
     let document = jsonc_editor::read_document(&path)?;
+    jsonc_editor::validate_mcp_shape(&document.parsed)?;
     let server = jsonc_editor::list_mcp_servers(&document)
         .into_iter()
         .find(|server| server.name == name)
         .ok_or_else(|| AppError::NotFound(format!("MCP {name} em {scope}")))?;
     let mut value = server.server;
     value["disabled"] = json!(disabled);
-    value.as_object_mut().map(|map| map.remove("enabled"));
     jsonc_editor::upsert_mcp_server(&path, name, &value, None, &state.paths.backups_dir)?;
     Ok(())
 }
@@ -350,6 +373,7 @@ pub async fn test(
 ) -> AppResult<TestResult> {
     let path = config_path(state, scope, workspace_id).await?;
     let document = jsonc_editor::read_document(&path)?;
+    jsonc_editor::validate_mcp_shape(&document.parsed)?;
     let server = jsonc_editor::list_mcp_servers(&document)
         .into_iter()
         .find(|server| server.name == name)

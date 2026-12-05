@@ -1,12 +1,10 @@
-//! Agent governance: hierarchy, goals, budgets, heartbeats and delegations.
+//! Agent governance: hierarchy, goals, budgets, metrics and heartbeats.
 //! Agent definitions remain native OpenCode files; this module stores only
 //! operational governance state in SQLite.
 
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
-#[path = "governance_delegation.rs"]
-mod delegation;
 #[path = "governance_goals.rs"]
 mod goals;
 #[path = "governance_heartbeat.rs"]
@@ -16,7 +14,6 @@ mod metrics;
 #[path = "governance_profiles.rs"]
 mod profiles;
 
-pub use delegation::*;
 pub use goals::*;
 pub use heartbeat::*;
 pub use metrics::*;
@@ -94,33 +91,6 @@ pub struct AgentGoalInput {
     pub due_at: Option<String>,
     #[serde(default)]
     pub status: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
-pub struct AgentDelegation {
-    pub id: String,
-    pub workspace_id: String,
-    pub from_agent: String,
-    pub to_agent: String,
-    pub title: String,
-    pub prompt: String,
-    pub status: String,
-    pub task_id: Option<String>,
-    pub requested_by: Option<String>,
-    pub requested_at: String,
-    pub resolved_at: Option<String>,
-    pub resolved_by: Option<String>,
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct DelegationInput {
-    pub from_agent: String,
-    pub to_agent: String,
-    pub title: String,
-    pub prompt: String,
-    #[serde(default)]
-    pub requested_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, FromRow)]

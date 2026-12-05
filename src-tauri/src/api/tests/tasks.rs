@@ -77,6 +77,15 @@ async fn task_lifecycle_covers_crud_memory_and_messages() {
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
+    let (status, _) = call(
+        &ctx,
+        Method::POST,
+        &format!("/api/tasks/{id}/transition"),
+        Some(json!({ "status": "BACKLOG" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
     let (status, diagnostics) = call(
         &ctx,
         Method::GET,

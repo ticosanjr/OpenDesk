@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum TaskStatus {
-    Backlog,
     Todo,
     InProgress,
     InReview,
@@ -15,8 +14,7 @@ pub enum TaskStatus {
 }
 
 impl TaskStatus {
-    pub const ALL: [Self; 7] = [
-        Self::Backlog,
+    pub const ALL: [Self; 6] = [
         Self::Todo,
         Self::InProgress,
         Self::InReview,
@@ -27,7 +25,6 @@ impl TaskStatus {
 
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Backlog => "BACKLOG",
             Self::Todo => "TODO",
             Self::InProgress => "IN_PROGRESS",
             Self::InReview => "IN_REVIEW",
@@ -39,7 +36,6 @@ impl TaskStatus {
 
     pub fn parse(value: &str) -> DomainResult<Self> {
         match value.trim().to_uppercase().as_str() {
-            "BACKLOG" => Ok(Self::Backlog),
             "TODO" => Ok(Self::Todo),
             "IN_PROGRESS" => Ok(Self::InProgress),
             "IN_REVIEW" => Ok(Self::InReview),
@@ -60,7 +56,6 @@ impl TaskStatus {
     /// terminal, but a fork may reopen a task, which the caller decides.
     pub fn allowed_targets(self) -> &'static [Self] {
         match self {
-            Self::Backlog => &[Self::Todo, Self::Cancelled],
             Self::Todo => &[Self::InProgress, Self::Blocked, Self::Cancelled],
             Self::InProgress => &[Self::InReview, Self::Blocked, Self::Done, Self::Cancelled],
             Self::InReview => &[Self::InProgress, Self::Blocked, Self::Done, Self::Cancelled],
@@ -96,6 +91,7 @@ mod tests {
             assert_eq!(TaskStatus::parse(status.as_str()).expect("status"), status);
         }
         assert_eq!(TaskStatus::parse(" done ").expect("case").as_str(), "DONE");
+        assert!(TaskStatus::parse("BACKLOG").is_err());
         assert!(TaskStatus::parse("NOPE").is_err());
     }
 
@@ -119,10 +115,10 @@ mod tests {
 
     #[test]
     fn skipping_the_workflow_is_rejected() {
-        let error = TaskStatus::Backlog
+        let error = TaskStatus::Todo
             .transition(TaskStatus::Done)
             .expect_err("invalid");
-        assert!(error.to_string().contains("BACKLOG -> DONE"), "{error}");
-        assert!(!TaskStatus::Backlog.can_transition_to(TaskStatus::Done));
+        assert!(error.to_string().contains("TODO -> DONE"), "{error}");
+        assert!(!TaskStatus::Todo.can_transition_to(TaskStatus::Done));
     }
 }

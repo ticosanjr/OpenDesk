@@ -78,34 +78,3 @@ async fn profile_goals_performance_and_budget() {
     assert_eq!(rows[0].success, 1);
     assert!((rows[0].success_rate - 1.0).abs() < f64::EPSILON);
 }
-
-#[tokio::test]
-async fn delegation_lifecycle() {
-    let ctx = test_support::context().await;
-    let delegation = create_delegation(
-        &ctx.state.db,
-        &ctx.workspace_id,
-        DelegationInput {
-            from_agent: "plan".into(),
-            to_agent: "build".into(),
-            title: "Implementar".into(),
-            prompt: "Faça o build.".into(),
-            requested_by: Some("test".into()),
-        },
-    )
-    .await
-    .expect("delegation");
-    assert_eq!(delegation.status, "PENDING");
-    let resolved = resolve_delegation(
-        &ctx.state.db,
-        &ctx.workspace_id,
-        &delegation.id,
-        "APPROVED",
-        None,
-        Some("test"),
-        None,
-    )
-    .await
-    .expect("resolve");
-    assert_eq!(resolved.status, "APPROVED");
-}

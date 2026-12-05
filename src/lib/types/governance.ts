@@ -61,26 +61,9 @@ export interface AgentPerformance {
   success_rate: number;
 }
 
-export interface AgentDelegation {
-  id: string;
-  workspace_id: string;
-  from_agent: string;
-  to_agent: string;
-  title: string;
-  prompt: string;
-  status: "PENDING" | "APPROVED" | "REJECTED" | "FAILED" | string;
-  task_id?: string | null;
-  requested_by?: string | null;
-  requested_at: string;
-  resolved_at?: string | null;
-  resolved_by?: string | null;
-  error?: string | null;
-}
-
 export interface GovernanceOverview {
   agents: GovernanceAgent[];
   profiles: AgentProfileRow[];
   goals: AgentGoal[];
   performance: AgentPerformance[];
-  delegations: AgentDelegation[];
 }

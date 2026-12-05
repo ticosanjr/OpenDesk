@@ -82,7 +82,7 @@ pub async fn transition_task(
     let target = body.status.trim().to_uppercase();
 
     match target.as_str() {
-        "BACKLOG" | "TODO" => {
+        "TODO" => {
             cancel_active_jobs(&state, &task).await;
             tasks::set_held(&state.db, &id, false).await?;
             tasks::set_blocked_reason(&state.db, &id, None).await?;
