@@ -1,9 +1,9 @@
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     integrations::smtp_mailer,
     io_bus::{IoContext, RunOutput, config_value, outbound::artifact_paths},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use serde::Deserialize;
 
 #[derive(Debug, Default, Deserialize)]
@@ -72,7 +72,7 @@ async fn smtp(
         .filter(|value| !value.is_empty())
     {
         Some(value) => value.to_string(),
-        None => crate::db::workspaces::get(&ctx.pool, &output.workspace_id)
+        None => opendesk_storage::repos::workspaces::get(&ctx.pool, &output.workspace_id)
             .await?
             .default_email_recipient
             .filter(|value| !value.trim().is_empty())
@@ -98,7 +98,7 @@ async fn smtp(
                         .and_then(|value| value.to_str())
                         .unwrap_or("artifact")
                         .to_string(),
-                    mime: crate::media::mime_for_path(path).to_string(),
+                    mime: opendesk_engine::media::mime_for_path(path).to_string(),
                     bytes,
                 })
             })

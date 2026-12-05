@@ -19,7 +19,7 @@ pub(super) async fn workspace_root(
     workspace_id: Option<&str>,
 ) -> AppResult<PathBuf> {
     let workspace_id = crate::api::tasks::resolve_workspace_id(state, workspace_id).await?;
-    let workspace = crate::db::workspaces::get(&state.db, &workspace_id).await?;
+    let workspace = opendesk_storage::repos::workspaces::get(&state.db, &workspace_id).await?;
     std::fs::canonicalize(&workspace.root_path).map_err(|error| {
         AppError::BadRequest(format!(
             "workspace root is not accessible: {} ({error})",

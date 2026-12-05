@@ -4,8 +4,8 @@ use super::live::{
     probe_signal, probe_telegram, probe_whatsapp,
     system::{probe_discord, probe_qr, probe_slack},
 };
-use crate::opencode_client::rest_client::RestClient;
 use crate::test_support;
+use opendesk_engine::opencode_client::rest_client::RestClient;
 
 #[test]
 fn service_state_paths_target_opencode_service_json() {
@@ -47,9 +47,9 @@ async fn system_probes_read_vault_pollers_and_recipes() {
     let empty = probe_vault(&ctx.state.db).await;
     assert_eq!(empty.status, "ok");
 
-    crate::db::vault::create_entry(
+    opendesk_storage::repos::vault::create_entry(
         &ctx.state.db,
-        crate::db::vault::VaultEntryInput {
+        opendesk_storage::repos::vault::VaultEntryInput {
             id: "doctor-entry".into(),
             workspace_id: Some(ctx.workspace_id.clone()),
             kind: "api_key".into(),
@@ -66,10 +66,10 @@ async fn system_probes_read_vault_pollers_and_recipes() {
     .expect("vault entry");
     assert_eq!(probe_vault(&ctx.state.db).await.status, "warning");
 
-    crate::db::io_bus::create_inbound(
+    opendesk_storage::repos::io_bus::create_inbound(
         &ctx.state.db,
         &ctx.workspace_id,
-        crate::db::io_bus::InboundInput {
+        opendesk_storage::repos::io_bus::InboundInput {
             name: "Poll".into(),
             source_type: "HTTP_POLLER".into(),
             config: serde_json::json!({ "url": "https://example.com/feed" }),

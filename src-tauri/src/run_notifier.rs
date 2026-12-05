@@ -1,8 +1,6 @@
-use crate::{
-    integrations,
-    notifier::{PermissionNotice, RunNotifier},
-};
+use crate::integrations;
 use async_trait::async_trait;
+use opendesk_engine::notifier::{PermissionNotice, RunNotifier};
 
 /// Shell-side delivery for permission requests. Network sends are spawned so a
 /// slow channel never blocks the run's permission loop.

@@ -1,7 +1,5 @@
-use crate::{
-    db::settings,
-    error::{AppError, AppResult},
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::repos::settings;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 

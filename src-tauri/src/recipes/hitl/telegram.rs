@@ -1,10 +1,10 @@
 use crate::{
     error::{AppError, AppResult},
     integrations::telegram,
-    recipe_context::RecipeContext,
     recipes::hitl::{HitlRequestPayload, parse_reply, resolve},
     recipes::store,
 };
+use opendesk_recipes::context::RecipeContext;
 
 pub async fn dispatch(ctx: &RecipeContext, payload: &HitlRequestPayload) -> AppResult<String> {
     let config = telegram::load(&ctx.pool).await?;

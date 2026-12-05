@@ -1,8 +1,8 @@
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunOutput, config_value, outbound::artifact_paths},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use s3::{Bucket, Region, creds::Credentials};
 use serde::Deserialize;
 use std::path::Path;
@@ -71,7 +71,7 @@ pub async fn run(
             .map(|prefix| format!("{}/{}", prefix.trim_end_matches('/'), name))
             .unwrap_or_else(|| name.to_string());
         let bytes = std::fs::read(path)?;
-        let mime = crate::media::mime_for_path(Path::new(path));
+        let mime = opendesk_engine::media::mime_for_path(Path::new(path));
         bucket
             .put_object_with_content_type(&key, &bytes, mime)
             .await

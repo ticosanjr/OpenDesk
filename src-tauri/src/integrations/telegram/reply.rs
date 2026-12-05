@@ -8,16 +8,16 @@ use super::{
 use crate::{
     app_state::AppState,
     chat,
-    db::workspaces,
     error::{AppError, AppResult},
 };
+use opendesk_storage::repos::workspaces;
 use std::{path::Path, sync::Arc, time::Duration};
 
 pub(super) struct ReplyRequest {
     pub token: String,
     pub chat_id: String,
     pub message_id: i64,
-    pub thread: crate::db::chat::ChatThread,
+    pub thread: opendesk_storage::repos::chat::ChatThread,
     pub content: String,
     pub context: String,
     pub context_id: Option<String>,
@@ -48,12 +48,12 @@ pub(super) async fn run_chat_reply(state: Arc<AppState>, request: ReplyRequest) 
     let result = chat::send_message_with_context(&state, thread, &content, Some(&context)).await;
     progress.abort();
     if let Some(context_id) = context_id
-        && let Ok(updated) = crate::db::chat::get_thread(&state.db, &thread_id).await
+        && let Ok(updated) = opendesk_storage::repos::chat::get_thread(&state.db, &thread_id).await
     {
-        let _ = crate::db::channel_bots::update_context(
+        let _ = opendesk_storage::repos::channel_bots::update_context(
             &state.db,
             &context_id,
-            crate::db::channel_bots::ChannelChatContextInput {
+            opendesk_storage::repos::channel_bots::ChannelChatContextInput {
                 opencode_session_id: Some(updated.opencode_session_id),
                 ..Default::default()
             },

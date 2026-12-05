@@ -423,20 +423,21 @@ async fn ask_user_interaction_blocks_and_resumes_the_task() {
 #[tokio::test]
 async fn missed_runs_can_be_listed_and_ignored() {
     let ctx = test_support::context().await;
-    let input: crate::db::schedules::CreateScheduleInput = serde_json::from_value(json!({
-        "workspace_id": ctx.workspace_id,
-        "name": "Rotina perdida",
-        "command_or_prompt": "Resuma",
-        "cron_expression": "0 8 * * *",
-        "timezone": "UTC",
-        "trigger_type": "CRON",
-        "target_kind": "PROMPT"
-    }))
-    .expect("schedule input");
-    let schedule = crate::db::schedules::create(&ctx.state.db, input)
+    let input: opendesk_storage::repos::schedules::CreateScheduleInput =
+        serde_json::from_value(json!({
+            "workspace_id": ctx.workspace_id,
+            "name": "Rotina perdida",
+            "command_or_prompt": "Resuma",
+            "cron_expression": "0 8 * * *",
+            "timezone": "UTC",
+            "trigger_type": "CRON",
+            "target_kind": "PROMPT"
+        }))
+        .expect("schedule input");
+    let schedule = opendesk_storage::repos::schedules::create(&ctx.state.db, input)
         .await
         .expect("schedule");
-    let missed = crate::db::missed_runs::create_or_ignore(
+    let missed = opendesk_storage::repos::missed_runs::create_or_ignore(
         &ctx.state.db,
         &ctx.workspace_id,
         &schedule.id,

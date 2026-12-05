@@ -1,5 +1,5 @@
 use super::*;
-use crate::db::runs::{CreateRunInput, RunUsage};
+use opendesk_storage::repos::runs::{CreateRunInput, RunUsage};
 
 async fn seed_failed_run(ctx: &TestContext, id: &str, message: &str) {
     runs::create(

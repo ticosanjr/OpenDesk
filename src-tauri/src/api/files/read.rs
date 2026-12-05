@@ -48,7 +48,7 @@ pub async fn content(
         content,
         truncated,
         binary,
-        mime: crate::media::mime_for_path(&path).to_string(),
+        mime: opendesk_engine::media::mime_for_path(&path).to_string(),
         size: metadata.len(),
     }))
 }

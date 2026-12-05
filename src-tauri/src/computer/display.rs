@@ -21,7 +21,7 @@ pub fn can_start(isolated: bool) -> ComputerCapabilities {
         return capabilities();
     }
     let mut capabilities = capabilities_for(Some(":virtual"));
-    if !crate::virtual_display::available() {
+    if !opendesk_enterprise::computer::virtual_display::available() {
         capabilities.available = false;
         capabilities.reason =
             Some("display isolado exige Xvfb, xdotool e imagemagick (import)".into());

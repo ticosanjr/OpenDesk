@@ -1,13 +1,10 @@
-use crate::{
-    adapters::{AdapterService, HarnessHealth, HarnessSpec, UpdateHarnessInput},
-    app_state::AppState,
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, State},
     http::StatusCode,
 };
+use opendesk_engine::adapters::{AdapterService, HarnessHealth, HarnessSpec, UpdateHarnessInput};
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
@@ -16,12 +13,12 @@ use std::sync::Arc;
 pub struct HarnessView {
     #[serde(flatten)]
     spec: HarnessSpec,
-    runtime_capabilities: crate::runtime::RuntimeCapabilities,
+    runtime_capabilities: opendesk_engine::runtime::RuntimeCapabilities,
     is_default: bool,
 }
 
 pub async fn list(State(state): State<Arc<AppState>>) -> AppResult<Json<Vec<HarnessView>>> {
-    let default = crate::adapters::default_harness(&state.db).await?;
+    let default = opendesk_engine::adapters::default_harness(&state.db).await?;
     let list = state
         .adapters
         .list()
@@ -112,7 +109,7 @@ pub async fn set_default(
     State(state): State<Arc<AppState>>,
     Json(body): Json<DefaultBody>,
 ) -> AppResult<Json<serde_json::Value>> {
-    let value = crate::adapters::set_default_harness(&state.db, &body.harness).await?;
+    let value = opendesk_engine::adapters::set_default_harness(&state.db, &body.harness).await?;
     Ok(Json(json!({ "default_harness": value })))
 }
 

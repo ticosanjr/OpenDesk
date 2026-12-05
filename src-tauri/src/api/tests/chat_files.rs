@@ -1,5 +1,5 @@
 use super::*;
-use crate::db::workspaces;
+use opendesk_storage::repos::workspaces;
 
 #[tokio::test]
 async fn chat_can_send_a_workspace_file_by_path() {
@@ -63,9 +63,9 @@ async fn chat_can_send_a_workspace_file_by_path() {
 #[tokio::test]
 async fn email_reply_requires_a_thread_id_and_smtp() {
     let ctx = test_support::context().await;
-    let thread = crate::db::chat::create_thread(
+    let thread = opendesk_storage::repos::chat::create_thread(
         &ctx.state.db,
-        crate::db::chat::CreateThreadInput {
+        opendesk_storage::repos::chat::CreateThreadInput {
             workspace_id: ctx.workspace_id.clone(),
             title: Some("Email thread".into()),
             agent: "build".into(),

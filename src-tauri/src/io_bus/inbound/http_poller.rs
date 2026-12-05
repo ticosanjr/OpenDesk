@@ -6,10 +6,10 @@
 
 use crate::{
     app_state::AppState,
-    db::io_bus::{self, InboundSource},
     error::{AppError, AppResult},
     io_bus::{NormalizedTaskEvent, source_config},
 };
+use opendesk_storage::repos::io_bus::{self, InboundSource};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -133,7 +133,7 @@ async fn poll_once(
             .filter(|value| !value.is_empty())
         {
             let host = current.host_str().unwrap_or_default();
-            let secret = crate::db::vault::resolve_for_edge(
+            let secret = opendesk_storage::repos::vault::resolve_for_edge(
                 &state.db,
                 reference,
                 "sink",

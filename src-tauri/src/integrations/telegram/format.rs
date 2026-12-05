@@ -1,13 +1,10 @@
 use super::{
     load, resolve_recipients, send_text_with_markup, short_id, token, token_for, truncate,
 };
-use crate::{
-    app_state::AppState,
-    db::{interactions::TaskInteraction, tasks::Task},
-    error::AppResult,
-    hitl::HitlKind,
-    secrets::SecretStore,
-};
+use crate::{app_state::AppState, error::AppResult};
+use opendesk_domain::hitl::HitlKind;
+use opendesk_storage::repos::{interactions::TaskInteraction, tasks::Task};
+use opendesk_storage::secrets::SecretStore;
 use serde_json::{Value, json};
 use std::sync::Arc;
 

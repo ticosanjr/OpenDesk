@@ -6,11 +6,9 @@
 //! once at startup; anything that cannot be migrated is rejected instead of
 //! silently running with a weaker configuration.
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-    secrets::SecretStore,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::secrets::SecretStore;
 use serde_json::Value;
 use sqlx::SqlitePool;
 
@@ -103,11 +101,15 @@ pub async fn migrate_legacy_secrets(pool: &SqlitePool, paths: &AppPaths) -> AppR
     let store = SecretStore::new(paths);
     let mut migrated = 0;
 
-    for source in crate::db::io_bus::all_inbound(pool).await? {
+    for source in opendesk_storage::repos::io_bus::all_inbound(pool).await? {
         match migrate_config(&store, &source.config_json, "inbound", &source.id) {
             Ok(Some(updated)) => {
-                crate::db::io_bus::set_inbound_config(pool, &source.id, &updated.to_string())
-                    .await?;
+                opendesk_storage::repos::io_bus::set_inbound_config(
+                    pool,
+                    &source.id,
+                    &updated.to_string(),
+                )
+                .await?;
                 migrated += 1;
             }
             Ok(None) => {}
@@ -119,11 +121,15 @@ pub async fn migrate_legacy_secrets(pool: &SqlitePool, paths: &AppPaths) -> AppR
         }
     }
 
-    for sink in crate::db::io_bus::all_outbound(pool).await? {
+    for sink in opendesk_storage::repos::io_bus::all_outbound(pool).await? {
         match migrate_config(&store, &sink.config_json, "outbound", &sink.id) {
             Ok(Some(updated)) => {
-                crate::db::io_bus::set_outbound_config(pool, &sink.id, &updated.to_string())
-                    .await?;
+                opendesk_storage::repos::io_bus::set_outbound_config(
+                    pool,
+                    &sink.id,
+                    &updated.to_string(),
+                )
+                .await?;
                 migrated += 1;
             }
             Ok(None) => {}
@@ -304,10 +310,10 @@ mod tests {
     #[tokio::test]
     async fn migrates_persisted_rows_and_is_idempotent() {
         let ctx = crate::test_support::context().await;
-        let source = crate::db::io_bus::create_inbound(
+        let source = opendesk_storage::repos::io_bus::create_inbound(
             &ctx.state.db,
             &ctx.workspace_id,
-            crate::db::io_bus::InboundInput {
+            opendesk_storage::repos::io_bus::InboundInput {
                 name: "Legacy SQL".into(),
                 source_type: "SQL_POLLER".into(),
                 config: json!({
@@ -324,10 +330,10 @@ mod tests {
         )
         .await
         .expect("source");
-        let sink = crate::db::io_bus::create_outbound(
+        let sink = opendesk_storage::repos::io_bus::create_outbound(
             &ctx.state.db,
             &ctx.workspace_id,
-            crate::db::io_bus::OutboundInput {
+            opendesk_storage::repos::io_bus::OutboundInput {
                 name: "Legacy insert".into(),
                 sink_type: "SQL_INSERT".into(),
                 config: json!({
@@ -345,7 +351,7 @@ mod tests {
             .expect("migrate");
         assert_eq!(migrated, 2);
 
-        let source = crate::db::io_bus::get_inbound(&ctx.state.db, &source.id)
+        let source = opendesk_storage::repos::io_bus::get_inbound(&ctx.state.db, &source.id)
             .await
             .expect("source");
         let config: Value = serde_json::from_str(&source.config_json).expect("json");
@@ -356,7 +362,7 @@ mod tests {
             Some("postgres://alice:secret@db.local/app".into())
         );
 
-        let sink = crate::db::io_bus::get_outbound(&ctx.state.db, &sink.id)
+        let sink = opendesk_storage::repos::io_bus::get_outbound(&ctx.state.db, &sink.id)
             .await
             .expect("sink");
         let config: Value = serde_json::from_str(&sink.config_json).expect("json");

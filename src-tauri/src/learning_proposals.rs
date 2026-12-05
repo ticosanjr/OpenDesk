@@ -1,7 +1,5 @@
-use crate::{
-    db::proposals::{self, ConfigProposal, ProposalInput},
-    error::{AppError, AppResult},
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::repos::proposals::{self, ConfigProposal, ProposalInput};
 use serde_json::json;
 use sqlx::SqlitePool;
 use std::collections::hash_map::DefaultHasher;

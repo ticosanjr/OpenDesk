@@ -39,7 +39,7 @@ async fn installs_the_operational_base_pack() {
     assert!(result.written > 0);
     assert!(
         std::path::Path::new(
-            &crate::db::workspaces::get(&state.db, &workspace_id)
+            &opendesk_storage::repos::workspaces::get(&state.db, &workspace_id)
                 .await
                 .expect("workspace")
                 .root_path
@@ -56,7 +56,7 @@ async fn installs_the_operational_base_pack() {
     ] {
         assert!(
             std::path::Path::new(
-                &crate::db::workspaces::get(&state.db, &workspace_id)
+                &opendesk_storage::repos::workspaces::get(&state.db, &workspace_id)
                     .await
                     .expect("workspace")
                     .root_path
@@ -91,7 +91,7 @@ fn every_skill_has_a_skill_md() {
 }
 
 async fn test_state() -> (tempfile::TempDir, Arc<AppState>, String) {
-    use crate::paths::AppPaths;
+    use opendesk_storage::paths::AppPaths;
     let temp = tempfile::TempDir::new().expect("temp");
     let root = temp.path();
     let paths = AppPaths {
@@ -136,7 +136,7 @@ async fn test_state() -> (tempfile::TempDir, Arc<AppState>, String) {
 #[tokio::test]
 async fn creates_the_default_factory_workspace_once() {
     let (temp, state, _) = test_state().await;
-    crate::db::settings::set(
+    opendesk_storage::repos::settings::set(
         &state.db,
         "workspaces_root",
         &serde_json::json!(temp.path().join("areas")),
@@ -253,7 +253,7 @@ flow:
     crate::api::recipes::sync_recipe_trigger_sources(&state, &workspace_id, "webhook-recipe")
         .await
         .expect("sync source");
-    let sources = crate::db::io_bus::list_inbound(&state.db, &workspace_id)
+    let sources = opendesk_storage::repos::io_bus::list_inbound(&state.db, &workspace_id)
         .await
         .expect("sources");
     assert_eq!(sources.len(), 1);
@@ -272,7 +272,7 @@ flow:
         .await
         .expect("sync removal");
     assert!(
-        crate::db::io_bus::list_inbound(&state.db, &workspace_id)
+        opendesk_storage::repos::io_bus::list_inbound(&state.db, &workspace_id)
             .await
             .expect("sources")
             .is_empty()

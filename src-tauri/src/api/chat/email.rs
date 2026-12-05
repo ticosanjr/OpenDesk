@@ -1,12 +1,12 @@
 use crate::{
     app_state::AppState,
-    db::chat as chat_db,
     error::{AppError, AppResult},
 };
 use axum::{
     Json,
     extract::{Path, State},
 };
+use opendesk_storage::repos::chat as chat_db;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -55,12 +55,13 @@ pub async fn send_email_reply(
             )
         }
     };
-    let secrets = crate::secrets::SecretStore::new(&state.paths);
+    let secrets = opendesk_storage::secrets::SecretStore::new(&state.paths);
     let config =
         crate::integrations::smtp_mailer::load_config(&state.db, &secrets, &thread.workspace_id)
             .await?
             .ok_or_else(|| AppError::BadRequest("SMTP não está configurado".into()))?;
-    let workspace = crate::db::workspaces::get(&state.db, &thread.workspace_id).await?;
+    let workspace =
+        opendesk_storage::repos::workspaces::get(&state.db, &thread.workspace_id).await?;
     let root = std::path::Path::new(&workspace.root_path);
     let mut attachments = Vec::new();
     for path in body.attachments.iter().take(10) {

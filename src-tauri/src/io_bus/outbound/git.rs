@@ -1,8 +1,8 @@
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunOutput, config_value, outbound::artifact_paths},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -170,10 +170,10 @@ mod tests {
             }],
         };
         let ctx = crate::io_bus::IoContext {
-            pool: crate::db::init(&root_db(repo)).await.expect("db"),
-            paths: crate::paths::AppPaths::discover().expect("paths"),
+            pool: opendesk_storage::init(&root_db(repo)).await.expect("db"),
+            paths: opendesk_storage::paths::AppPaths::discover().expect("paths"),
         };
-        let sink = crate::db::io_bus::OutboundSink {
+        let sink = opendesk_storage::repos::io_bus::OutboundSink {
             id: "s".into(),
             workspace_id: "ws".into(),
             name: "git".into(),

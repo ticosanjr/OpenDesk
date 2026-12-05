@@ -1,9 +1,9 @@
 use crate::{
     app_state::AppState,
-    db::push,
     error::{AppError, AppResult},
 };
 use axum::{Json, extract::State, http::StatusCode};
+use opendesk_storage::repos::push;
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
@@ -65,12 +65,13 @@ pub async fn subscriptions(
 pub async fn test(
     State(state): State<Arc<AppState>>,
 ) -> AppResult<(StatusCode, Json<serde_json::Value>)> {
-    let payload = crate::push::PushPayload::new(
+    let payload = opendesk_channels::webpush::PushPayload::new(
         "OpenDesk",
         "Notificação de teste do control plane.",
         "/#/settings",
     );
-    let delivered = crate::push::send_to_all(&state.db, &state.paths, &payload).await?;
+    let delivered =
+        opendesk_channels::webpush::send_to_all(&state.db, &state.paths, &payload).await?;
     if delivered == 0 {
         return Err(AppError::BadRequest(
             "nenhum dispositivo com push ativo aceitou a notificação".into(),

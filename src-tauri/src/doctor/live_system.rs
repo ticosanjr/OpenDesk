@@ -1,11 +1,11 @@
 //! Additional live probes for Vault, HTTP pollers and recipes.
 
 use crate::{
-    db::{io_bus as io_bus_db, vault, workspaces},
     doctor::LiveProbe,
     recipes::{parser, store as recipe_store},
 };
 use chrono::Utc;
+use opendesk_storage::repos::{io_bus as io_bus_db, vault, workspaces};
 
 pub(crate) async fn probe_vault(pool: &sqlx::SqlitePool) -> LiveProbe {
     let mut seen = std::collections::HashSet::new();

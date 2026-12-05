@@ -1,14 +1,14 @@
 use crate::{
-    db,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunArtifact, RunOutput, outbound},
-    recipe_context::{RecipeContext, RecipeSinkExecutor},
     recipes::{
         parser::{self, FlowSink},
         store::RecipeRun,
     },
 };
 use async_trait::async_trait;
+use opendesk_recipes::context::{RecipeContext, RecipeSinkExecutor};
+use opendesk_storage::repos as db;
 
 /// Shell adapter used by the core recipe engine.
 pub struct ShellRecipeSinks;

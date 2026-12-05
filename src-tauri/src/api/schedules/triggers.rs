@@ -1,8 +1,5 @@
-use crate::{
-    app_state::AppState,
-    db::schedules::{self, Schedule},
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
+use opendesk_storage::repos::schedules::{self, Schedule};
 use std::sync::Arc;
 
 /// Create, update or remove the inbound source that feeds a non-cron routine.
@@ -19,7 +16,7 @@ pub(crate) async fn sync_trigger_source(
         "SQL_POLL" => Some("SQL_POLLER"),
         _ => None,
     };
-    let existing = crate::db::io_bus::list_inbound(&state.db, &schedule.workspace_id)
+    let existing = opendesk_storage::repos::io_bus::list_inbound(&state.db, &schedule.workspace_id)
         .await?
         .into_iter()
         .find(|source| {
@@ -36,7 +33,7 @@ pub(crate) async fn sync_trigger_source(
 
     let Some(source_type) = source_type else {
         if let Some(source) = existing {
-            crate::db::io_bus::delete_inbound(&state.db, &source.id).await?;
+            opendesk_storage::repos::io_bus::delete_inbound(&state.db, &source.id).await?;
         }
         return Ok(());
     };
@@ -54,8 +51,12 @@ pub(crate) async fn sync_trigger_source(
         // config carries only `secret_ref`.
         if config != original {
             let sanitized = config.to_string();
-            if let Err(error) =
-                crate::db::schedules::set_trigger_config(&state.db, &schedule.id, &sanitized).await
+            if let Err(error) = opendesk_storage::repos::schedules::set_trigger_config(
+                &state.db,
+                &schedule.id,
+                &sanitized,
+            )
+            .await
             {
                 tracing::warn!(schedule = %schedule.id, error = %error, "routine config secret cleanup failed");
             }
@@ -68,7 +69,7 @@ pub(crate) async fn sync_trigger_source(
             serde_json::Value::String(schedule.id.clone()),
         );
     }
-    let input = crate::db::io_bus::InboundInput {
+    let input = opendesk_storage::repos::io_bus::InboundInput {
         name: format!("Rotina: {}", schedule.name),
         source_type: source_type.into(),
         config,
@@ -80,9 +81,10 @@ pub(crate) async fn sync_trigger_source(
         is_enabled: schedule.is_active,
     };
     if let Some(source) = existing {
-        crate::db::io_bus::update_inbound(&state.db, &source.id, input).await?;
+        opendesk_storage::repos::io_bus::update_inbound(&state.db, &source.id, input).await?;
     } else {
-        crate::db::io_bus::create_inbound(&state.db, &schedule.workspace_id, input).await?;
+        opendesk_storage::repos::io_bus::create_inbound(&state.db, &schedule.workspace_id, input)
+            .await?;
     }
     Ok(())
 }
@@ -92,7 +94,9 @@ pub(crate) async fn remove_trigger_sources(
     schedule_id: &str,
 ) -> AppResult<()> {
     let schedule = schedules::get(&state.db, schedule_id).await?;
-    for source in crate::db::io_bus::list_inbound(&state.db, &schedule.workspace_id).await? {
+    for source in
+        opendesk_storage::repos::io_bus::list_inbound(&state.db, &schedule.workspace_id).await?
+    {
         let linked = serde_json::from_str::<serde_json::Value>(&source.config_json)
             .ok()
             .and_then(|config| {
@@ -103,7 +107,7 @@ pub(crate) async fn remove_trigger_sources(
             })
             .unwrap_or(false);
         if linked {
-            crate::db::io_bus::delete_inbound(&state.db, &source.id).await?;
+            opendesk_storage::repos::io_bus::delete_inbound(&state.db, &source.id).await?;
         }
     }
     Ok(())
@@ -112,7 +116,7 @@ pub(crate) async fn remove_trigger_sources(
 /// Rebuild every routine source. Called once at boot so routines created
 /// before the trigger plumbing existed keep working.
 pub async fn sync_all_trigger_sources(state: &Arc<AppState>) -> AppResult<()> {
-    for workspace in crate::db::workspaces::list(&state.db).await? {
+    for workspace in opendesk_storage::repos::workspaces::list(&state.db).await? {
         for schedule in schedules::list(&state.db, &workspace.id).await? {
             if let Err(error) = sync_trigger_source(state, &schedule).await {
                 tracing::warn!(schedule = %schedule.id, error = %error, "routine source sync failed");

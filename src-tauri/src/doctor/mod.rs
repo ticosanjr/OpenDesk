@@ -4,14 +4,12 @@ mod output;
 #[cfg(test)]
 mod tests;
 
-use crate::{
-    app_state::OPENCODE_BIN_SETTING,
-    db::{self, settings},
-    opencode_client::binary::{OpenCodeBinaryInfo, OpenCodeLocator},
-    paths::AppPaths,
-};
+use crate::app_state::OPENCODE_BIN_SETTING;
 use checks::{probe_daemon, probe_shared_services};
 use live::probe_live;
+use opendesk_engine::opencode_client::binary::{OpenCodeBinaryInfo, OpenCodeLocator};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::settings;
 use output::print_human;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -53,7 +51,7 @@ pub struct ServiceProbe {
 
 pub fn run(json: bool, fix_daemons: bool, live: bool) -> i32 {
     if fix_daemons {
-        crate::opencode_client::daemon_manager::cleanup_orphaned_daemons();
+        opendesk_engine::opencode_client::daemon_manager::cleanup_orphaned_daemons();
     }
     let report = match build_report(live) {
         Ok(report) => report,
@@ -95,7 +93,7 @@ fn build_report(live: bool) -> anyhow::Result<DoctorReport> {
         let mut warnings = Vec::new();
         let mut live_pool: Option<sqlx::SqlitePool> = None;
         let (database_ok, workspaces, mcp_control_workspaces, base_pack_workspaces, configured_binary) =
-            match db::init(&paths.db_path).await {
+            match opendesk_storage::init(&paths.db_path).await {
                 Ok(pool) => {
                     live_pool = Some(pool.clone());
                     let workspaces: i64 =
@@ -103,7 +101,7 @@ fn build_report(live: bool) -> anyhow::Result<DoctorReport> {
                             .fetch_one(&pool)
                             .await
                             .unwrap_or(0);
-                    let list = crate::db::workspaces::list(&pool)
+                    let list = opendesk_storage::repos::workspaces::list(&pool)
                         .await
                         .unwrap_or_default();
                     let mut mcp_control_workspaces = 0;

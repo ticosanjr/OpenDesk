@@ -166,9 +166,9 @@ async fn usage_scope_separates_task_and_chat_prompts() {
     assert!(prompt.contains("Regra Ambos"), "{prompt}");
     assert!(!prompt.contains("Regra Chat"), "{prompt}");
 
-    let thread = crate::db::chat::create_thread(
+    let thread = opendesk_storage::repos::chat::create_thread(
         &ctx.state.db,
-        crate::db::chat::CreateThreadInput {
+        opendesk_storage::repos::chat::CreateThreadInput {
             workspace_id: ctx.workspace_id.clone(),
             title: Some("Chat escopo".into()),
             agent: "build".into(),

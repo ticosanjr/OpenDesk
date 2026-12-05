@@ -1,6 +1,5 @@
 use crate::{
     app_state::AppState,
-    db::io_bus::{self, InboundInput, OutboundInput},
     error::{AppError, AppResult},
 };
 use axum::{
@@ -8,6 +7,7 @@ use axum::{
     extract::{Path, Query, State},
     http::HeaderMap,
 };
+use opendesk_storage::repos::io_bus::{self, InboundInput, OutboundInput};
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -173,7 +173,11 @@ pub async fn put_secret(
     if key.is_empty() || key.len() > 120 {
         return Err(crate::error::AppError::BadRequest("chave inválida".into()));
     }
-    crate::secrets::SecretStore::new(&state.paths).set("io_bus", key, input.value.trim())?;
+    opendesk_storage::secrets::SecretStore::new(&state.paths).set(
+        "io_bus",
+        key,
+        input.value.trim(),
+    )?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
@@ -181,7 +185,7 @@ pub async fn delete_secret(
     State(state): State<Arc<AppState>>,
     Path(key): Path<String>,
 ) -> AppResult<Json<serde_json::Value>> {
-    crate::secrets::SecretStore::new(&state.paths).delete("io_bus", &key)?;
+    opendesk_storage::secrets::SecretStore::new(&state.paths).delete("io_bus", &key)?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 

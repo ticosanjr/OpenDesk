@@ -1,6 +1,5 @@
-use crate::{
-    app_state::ApiEndpoint, opencode_client::daemon_manager::DaemonStatus, shell_state::ShellState,
-};
+use crate::{app_state::ApiEndpoint, shell_state::ShellState};
+use opendesk_engine::opencode_client::daemon_manager::DaemonStatus;
 use std::sync::Arc;
 use tauri::State;
 

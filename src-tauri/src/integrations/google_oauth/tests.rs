@@ -22,8 +22,10 @@ async fn status_reports_a_disconnected_workspace_without_network() {
     let ctx = crate::test_support::context().await;
     let oauth = GoogleOAuth::new(
         ctx.state.db.clone(),
-        Arc::new(crate::secrets::SecretStore::new(&ctx.state.paths)),
-        crate::events::EventBus::new(8),
+        Arc::new(opendesk_storage::secrets::SecretStore::new(
+            &ctx.state.paths,
+        )),
+        opendesk_storage::events::EventBus::new(8),
     );
     let status = oauth.status(&ctx.workspace_id).await.expect("status");
     assert!(!status.connected);

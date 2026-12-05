@@ -78,7 +78,7 @@ async fn role_read_hides_build_tools() {
 #[tokio::test]
 async fn agent_policy_limits_tools_and_calls() {
     let ctx = test_support::context().await;
-    crate::db::settings::set(
+    opendesk_storage::repos::settings::set(
         &ctx.state.db,
         "mcp_agent_tools",
         &json!({ "build": { "allow": ["task_list"], "deny": ["task_delete"] } }),
@@ -242,9 +242,13 @@ async fn streamable_http_creates_resumes_and_deletes_a_session() {
 #[tokio::test]
 async fn rate_limits_and_audits_tool_calls() {
     let ctx = test_support::context().await;
-    crate::db::settings::set(&ctx.state.db, "mcp_tool_rates", &json!({ "default": 1 }))
-        .await
-        .expect("setting");
+    opendesk_storage::repos::settings::set(
+        &ctx.state.db,
+        "mcp_tool_rates",
+        &json!({ "default": 1 }),
+    )
+    .await
+    .expect("setting");
     let path = format!("/api/mcp?workspace_id={}", ctx.workspace_id);
     let call_tool = |id: u64| {
         (
@@ -381,9 +385,9 @@ async fn elicit_without_session_returns_actionable_error() {
 #[tokio::test]
 async fn sampling_respects_budget_hard_stop() {
     let ctx = test_support::context().await;
-    crate::db::budget::update(
+    opendesk_storage::repos::budget::update(
         &ctx.state.db,
-        crate::db::budget::UpdateBudgetInput {
+        opendesk_storage::repos::budget::UpdateBudgetInput {
             daily_limit_usd: Some(0.0001),
             monthly_limit_usd: Some(0.0001),
             soft_alert_threshold_pct: None,

@@ -1,4 +1,4 @@
-use crate::text::split_recipients;
+use opendesk_engine::text::split_recipients;
 
 #[test]
 fn splits_notification_recipients() {

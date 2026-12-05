@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
-use crate::opencode_client::rest_client::{ModelRefDto, RestClient};
 use anyhow::{Context, Result, anyhow};
 use futures_util::StreamExt;
+use opendesk_engine::opencode_client::rest_client::{ModelRefDto, RestClient};
 use serde_json::{Value, json};
 
 pub(super) fn extract_sse_events(buffer: &mut String) -> Vec<Value> {

@@ -1,10 +1,12 @@
-use crate::{db::memory, error::AppResult, personal_context};
+use crate::error::AppResult;
+use opendesk_engine::personal_context;
+use opendesk_storage::repos::memory;
 use serde_json::Value;
 use sqlx::SqlitePool;
 use std::collections::{BTreeMap, HashSet};
 
 use super::config_bundle_types::ImportMode;
-use crate::dsh_router::prompt_templates::PromptTemplates;
+use opendesk_engine::dsh_router::prompt_templates::PromptTemplates;
 
 pub(crate) async fn import_memory(
     pool: &SqlitePool,

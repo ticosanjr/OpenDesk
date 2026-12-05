@@ -1,13 +1,10 @@
-use crate::{
-    app_state::AppState,
-    db::queue::{self, QueueJob, QueuePolicy},
-    error::AppResult,
-    events::QueueJobDto,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::events::QueueJobDto;
+use opendesk_storage::repos::queue::{self, QueueJob, QueuePolicy};
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -31,7 +28,7 @@ pub async fn list_queue(
 pub async fn queue_status(
     State(state): State<Arc<AppState>>,
     Query(query): Query<QueueQuery>,
-) -> AppResult<Json<crate::queue_scheduler::QueueStatus>> {
+) -> AppResult<Json<opendesk_engine::queue_scheduler::QueueStatus>> {
     Ok(Json(
         state.queue.status(query.workspace_id.as_deref()).await?,
     ))
@@ -90,7 +87,7 @@ pub struct ConcurrencyBody {
 pub async fn set_concurrency(
     State(state): State<Arc<AppState>>,
     Json(body): Json<ConcurrencyBody>,
-) -> AppResult<Json<crate::queue_scheduler::QueueStatus>> {
+) -> AppResult<Json<opendesk_engine::queue_scheduler::QueueStatus>> {
     let mut policy = queue::load_policy(&state.db).await?;
     if !(1..=32).contains(&body.concurrency) {
         return Err(crate::error::AppError::BadRequest(

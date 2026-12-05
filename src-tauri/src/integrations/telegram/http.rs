@@ -3,9 +3,9 @@ use super::{
 };
 use crate::{
     app_state::AppState,
-    db::interactions,
     error::{AppError, AppResult},
 };
+use opendesk_storage::repos::interactions;
 use std::time::Duration;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;

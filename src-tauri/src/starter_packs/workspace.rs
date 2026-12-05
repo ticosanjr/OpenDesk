@@ -9,10 +9,10 @@ use serde::Serialize;
 
 use crate::{
     app_state::AppState,
-    config_sync::file_ops::read_text,
-    db::{self, schedules, settings, workspaces},
     error::{AppError, AppResult},
 };
+use opendesk_engine::config_sync::file_ops::read_text;
+use opendesk_storage::repos::{self as db, schedules, settings, workspaces};
 
 use super::{
     BASE_PACK_ID, BUNDLE,
@@ -141,7 +141,7 @@ pub async fn ensure_default_factory_workspace(
             .await?
             .and_then(|value| value.as_str().map(str::to_string))
             .unwrap_or_else(|| {
-                crate::paths::default_workspaces_root()
+                opendesk_storage::paths::default_workspaces_root()
                     .to_string_lossy()
                     .to_string()
             });
@@ -257,7 +257,8 @@ pub async fn create_from_template(
         .to_string();
     let root = match root_path.map(str::trim).filter(|value| !value.is_empty()) {
         Some(path) => PathBuf::from(path),
-        None => crate::paths::default_workspaces_root().join(crate::dsh_router::slugify(&name)),
+        None => opendesk_storage::paths::default_workspaces_root()
+            .join(opendesk_engine::dsh_router::slugify(&name)),
     };
     std::fs::create_dir_all(&root)?;
     let workspace = workspaces::create(
@@ -275,7 +276,7 @@ pub async fn create_from_template(
         },
     )
     .await?;
-    crate::db::settings::set_active_workspace(&state.db, &workspace.id).await?;
+    opendesk_storage::repos::settings::set_active_workspace(&state.db, &workspace.id).await?;
     if let Err(error) = crate::proposals::ensure_workspace_bridge(state, &workspace.id).await {
         tracing::warn!(error = %error, "could not register config bridge for template workspace");
     }

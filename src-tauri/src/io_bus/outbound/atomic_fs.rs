@@ -1,8 +1,8 @@
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunOutput, config_value, outbound::artifact_paths},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use serde::Deserialize;
 use std::{
     io::Write,
@@ -160,7 +160,7 @@ mod tests {
                 action_type: "CREATED".into(),
             }],
         };
-        let sink = crate::db::io_bus::OutboundSink {
+        let sink = opendesk_storage::repos::io_bus::OutboundSink {
             id: "s".into(),
             workspace_id: "ws".into(),
             name: "fs".into(),
@@ -176,10 +176,10 @@ mod tests {
             created_at: "now".into(),
         };
         let ctx = crate::io_bus::IoContext {
-            pool: crate::db::init(&temp.path().join("db.sqlite"))
+            pool: opendesk_storage::init(&temp.path().join("db.sqlite"))
                 .await
                 .expect("db"),
-            paths: crate::paths::AppPaths::discover().expect("paths"),
+            paths: opendesk_storage::paths::AppPaths::discover().expect("paths"),
         };
         let written = run(&ctx, &sink, &output).await.expect("run");
         assert!(written[0].ends_with("a.txt"));

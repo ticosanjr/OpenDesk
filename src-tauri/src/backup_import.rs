@@ -1,11 +1,9 @@
 //! Imports a `.zip` produced by OpenDesk into the local backup catalog after a
 //! full dry-run validation (paths, per-file SHA-256 and state snapshot hash).
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
 use chrono::Utc;
+use opendesk_storage::paths::AppPaths;
 use std::fs::File;
 use uuid::Uuid;
 use zip::ZipArchive;

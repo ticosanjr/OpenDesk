@@ -16,11 +16,11 @@ use serde_json::{Value, json};
 use crate::{
     app_state::AppState,
     config_bundle::{self, BundleSections, ConfigBundle, ImportMode, ImportRequest},
-    db::{schedules, workspaces},
     error::{AppError, AppResult},
     recipes::store as recipe_store,
     starter_packs::{self, PackTransfer},
 };
+use opendesk_storage::repos::{schedules, workspaces};
 
 pub const BUNDLE_SCHEMA_VERSION: u32 = 1;
 pub const MAX_ITEMS: usize = 20_000;

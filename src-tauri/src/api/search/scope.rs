@@ -7,7 +7,8 @@ pub(super) async fn add_studio_hits(
     needle: &str,
     hits: &mut Vec<SearchHit>,
 ) {
-    let Ok(workspace) = crate::db::workspaces::get(&state.db, workspace_id).await else {
+    let Ok(workspace) = opendesk_storage::repos::workspaces::get(&state.db, workspace_id).await
+    else {
         return;
     };
     let paths = StudioPaths::new(Some(PathBuf::from(workspace.root_path)));
@@ -101,7 +102,8 @@ pub(super) async fn add_file_hits(
     hits: &mut Vec<SearchHit>,
     limit: usize,
 ) -> AppResult<()> {
-    let Ok(workspace) = crate::db::workspaces::get(&state.db, workspace_id).await else {
+    let Ok(workspace) = opendesk_storage::repos::workspaces::get(&state.db, workspace_id).await
+    else {
         return Ok(());
     };
     let root = PathBuf::from(&workspace.root_path);

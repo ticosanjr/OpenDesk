@@ -1,14 +1,11 @@
 use super::prompt_layer;
-use crate::{
-    app_state::AppState,
-    db::{tasks, workspaces},
-    dsh_router::{self, PackContext},
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, State},
 };
+use opendesk_engine::dsh_router::{self, PackContext};
+use opendesk_storage::repos::{tasks, workspaces};
 use serde::Serialize;
 use std::sync::Arc;
 
@@ -21,7 +18,7 @@ pub struct PromptPreview {
     pub model: String,
     pub output_directory: String,
     pub prompt: String,
-    pub sections: Vec<crate::dsh_router::context_packer::PromptSection>,
+    pub sections: Vec<opendesk_engine::dsh_router::context_packer::PromptSection>,
     pub opencode: prompt_layer::OpenCodeLayer,
     /// OpenDesk prompt plus everything read from the OpenCode native files. It
     /// is a reconstruction, not the provider wire payload.
@@ -58,8 +55,8 @@ pub async fn preview(
     )
     .await?;
     let personal_context =
-        crate::personal_context::render_body(&state.db, &task.workspace_id).await?;
-    let memory_context = crate::db::memory::render_context_for(
+        opendesk_engine::personal_context::render_body(&state.db, &task.workspace_id).await?;
+    let memory_context = opendesk_storage::repos::memory::render_context_for(
         &state.db,
         &task.workspace_id,
         &decision.selected_agent,
@@ -69,7 +66,7 @@ pub async fn preview(
     )
     .await
     .unwrap_or_default();
-    let templates = crate::dsh_router::prompt_templates::PromptTemplates::load(
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
         &state.db,
         Some(&task.workspace_id),
     )
@@ -96,7 +93,11 @@ pub async fn preview(
         plan: task.plan_markdown.as_deref(),
         agent: &decision.selected_agent,
         care_level: &task.care_level,
-        needs_browser: crate::browse::needs_browser(&task.title, &task.description, &tags),
+        needs_browser: opendesk_engine::browse::needs_browser(
+            &task.title,
+            &task.description,
+            &tags,
+        ),
         personal_context: &personal_context,
         structured_memory: &memory_context,
         session_packet: &session_packet,

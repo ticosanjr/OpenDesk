@@ -1,8 +1,8 @@
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunOutput},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use std::path::Path;
 
 pub mod atomic_fs;

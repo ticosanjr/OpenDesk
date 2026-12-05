@@ -1,7 +1,6 @@
 use super::WorkspaceQuery;
 use crate::{
     app_state::AppState,
-    db::channels::{self, ChannelRoute, UpsertRouteInput},
     error::{AppError, AppResult},
 };
 use axum::{
@@ -9,6 +8,7 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
 };
+use opendesk_storage::repos::channels::{self, ChannelRoute, UpsertRouteInput};
 use std::sync::Arc;
 
 pub async fn list_routes(

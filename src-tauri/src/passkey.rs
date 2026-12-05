@@ -5,12 +5,10 @@
 //! `OPENDESK_WEBAUTHN_ORIGIN`/`OPENDESK_WEBAUTHN_RP_ID`) and ceremonies are
 //! persisted server-side, single-use, with a ten-minute TTL.
 
-use crate::{
-    db::auth_sessions,
-    error::{AppError, AppResult},
-};
+use crate::error::{AppError, AppResult};
 use axum::http::HeaderMap;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use opendesk_storage::repos::auth_sessions;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 use uuid::Uuid;

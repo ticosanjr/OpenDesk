@@ -99,7 +99,8 @@ pub async fn list_backups(
     let (paths, scope, _) = context(&state, &query).await?;
     let kind = StudioKind::parse(&kind)?;
     let path = StudioItem::new(&paths, &scope, kind, &id).path()?;
-    let entries = crate::config_sync::file_ops::list_backups_for(&path, &state.paths.backups_dir)?;
+    let entries =
+        opendesk_engine::config_sync::file_ops::list_backups_for(&path, &state.paths.backups_dir)?;
     Ok(Json(json!({ "path": path, "backups": entries })))
 }
 
@@ -117,7 +118,11 @@ pub async fn restore_backup(
     let (paths, scope, _) = context(&state, &query).await?;
     let kind = StudioKind::parse(&kind)?;
     let path = StudioItem::new(&paths, &scope, kind, &id).path()?;
-    crate::config_sync::file_ops::restore_backup(&body.backup_id, &path, &state.paths.backups_dir)?;
+    opendesk_engine::config_sync::file_ops::restore_backup(
+        &body.backup_id,
+        &path,
+        &state.paths.backups_dir,
+    )?;
     Ok(Json(json!({ "ok": true })))
 }
 

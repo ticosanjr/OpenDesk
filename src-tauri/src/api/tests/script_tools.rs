@@ -174,9 +174,9 @@ async fn script_tools_validate_schema_and_timeout() {
 #[tokio::test]
 async fn mcp_scripts_lists_and_calls_enabled_tools() {
     let ctx = test_support::context().await;
-    let tool = crate::db::script_tools::create(
+    let tool = opendesk_storage::repos::script_tools::create(
         &ctx.state.db,
-        crate::db::script_tools::CreateScriptToolInput {
+        opendesk_storage::repos::script_tools::CreateScriptToolInput {
             workspace_id: Some(ctx.workspace_id.clone()),
             slug: "mcp_echo".into(),
             name: "MCP echo".into(),
@@ -194,9 +194,10 @@ async fn mcp_scripts_lists_and_calls_enabled_tools() {
     )
     .await
     .expect("tool");
-    let tools = crate::db::script_tools::list_enabled(&ctx.state.db, Some(&ctx.workspace_id))
-        .await
-        .expect("list");
+    let tools =
+        opendesk_storage::repos::script_tools::list_enabled(&ctx.state.db, Some(&ctx.workspace_id))
+            .await
+            .expect("list");
     let (definitions, by_name) = crate::mcp_scripts::definitions(tools).expect("definitions");
     assert_eq!(definitions.len(), 1);
     assert_eq!(definitions[0]["name"], "script_mcp_echo");

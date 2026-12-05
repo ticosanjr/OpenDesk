@@ -99,7 +99,7 @@ pub async fn delete_recipe(
             return Err(AppError::Io(error));
         }
     }
-    crate::db::recipe_files::delete_for_recipe(&state.db, &id).await?;
+    opendesk_storage::repos::recipe_files::delete_for_recipe(&state.db, &id).await?;
     runtime::sync_workspace(&state, &workspace_id).await?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }

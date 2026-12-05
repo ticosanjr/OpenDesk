@@ -1,20 +1,18 @@
 //! Password-protected portable secrets for workspace backups.
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
 use aes_gcm::{
     Aes256Gcm, Key, Nonce,
     aead::{Aead, KeyInit},
 };
 use argon2::Argon2;
+use opendesk_storage::paths::AppPaths;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::collections::BTreeMap;
 
-use crate::secrets::SecretStore;
+use opendesk_storage::secrets::SecretStore;
 
 const MAGIC: &[u8; 12] = b"ODS-SECRETS1";
 const SALT: usize = 16;
@@ -51,7 +49,7 @@ pub(super) async fn collect(
     .await?;
     let mut vault = BTreeMap::new();
     for (id, nonce, ciphertext) in rows {
-        if let Ok(plaintext) = crate::secrets::open(&nonce, &ciphertext) {
+        if let Ok(plaintext) = opendesk_storage::secrets::open(&nonce, &ciphertext) {
             vault.insert(id, plaintext);
         }
     }
@@ -121,7 +119,7 @@ pub(super) async fn apply(
 ) -> AppResult<()> {
     SecretStore::new(paths).import_plaintext(&value.secret_store)?;
     for (id, plaintext) in &value.vault {
-        let sealed = crate::secrets::seal(plaintext)?;
+        let sealed = opendesk_storage::secrets::seal(plaintext)?;
         sqlx::query(
             "UPDATE vault_entries SET secret_ciphertext = ?, secret_nonce = ?
              WHERE id = ? AND workspace_id = ?",

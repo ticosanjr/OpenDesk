@@ -1,16 +1,13 @@
-use crate::{
-    app_state::AppState,
-    db::{
-        queue,
-        tasks::{self, CreateTaskInput, UpdateTaskInput},
-    },
-    error::AppResult,
-    events::OpenDeskWsEvent,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, Query, State},
     http::StatusCode,
+};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{
+    queue,
+    tasks::{self, CreateTaskInput, UpdateTaskInput},
 };
 use serde::Deserialize;
 use std::sync::Arc;
@@ -52,7 +49,7 @@ pub async fn create_task(
 ) -> AppResult<Json<tasks::Task>> {
     validate_model_ref(input.preferred_model.as_deref())?;
     if let Some(harness) = input.preferred_harness.as_deref() {
-        crate::adapters::validate_harness(harness)?;
+        opendesk_engine::adapters::validate_harness(harness)?;
     }
     let workspace_id = resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
     let task = tasks::create(&state.db, &workspace_id, input).await?;
@@ -85,7 +82,7 @@ pub async fn update_task(
 ) -> AppResult<Json<tasks::Task>> {
     validate_model_ref(input.preferred_model.as_deref())?;
     if let Some(harness) = input.preferred_harness.as_deref() {
-        crate::adapters::validate_harness(harness)?;
+        opendesk_engine::adapters::validate_harness(harness)?;
     }
     let task = tasks::update(&state.db, &id, input).await?;
     state.events.publish(OpenDeskWsEvent::TaskUpdated {

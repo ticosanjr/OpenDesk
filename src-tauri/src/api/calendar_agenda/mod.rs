@@ -1,11 +1,7 @@
 use super::{AgendaItem, parse_bound, rfc3339};
-use crate::{
-    app_state::AppState,
-    db::{calendar, missed_runs, queue, runs},
-    error::AppResult,
-    recipes::store,
-};
+use crate::{app_state::AppState, error::AppResult, recipes::store};
 use chrono::{DateTime, Duration, Utc};
+use opendesk_storage::repos::{calendar, missed_runs, queue, runs};
 use std::collections::HashSet;
 
 mod items;

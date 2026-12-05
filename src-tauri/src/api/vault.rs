@@ -6,13 +6,13 @@
 
 use crate::{
     app_state::AppState,
-    db::vault::{self, VaultAclInput, VaultEntryInput, VaultMetadataInput},
     error::{AppError, AppResult},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::repos::vault::{self, VaultAclInput, VaultEntryInput, VaultMetadataInput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;

@@ -1,10 +1,7 @@
-use crate::{
-    app_state::AppState,
-    events::{OpenDeskWsEvent, WsEnvelope},
-    opencode_client::daemon_manager::DaemonStatus,
-    queue_scheduler::QueueStatus,
-    shell_state::ShellState,
-};
+use crate::{app_state::AppState, shell_state::ShellState};
+use opendesk_engine::opencode_client::daemon_manager::DaemonStatus;
+use opendesk_engine::queue_scheduler::QueueStatus;
+use opendesk_storage::events::{OpenDeskWsEvent, WsEnvelope};
 use reqwest::Method;
 use std::{sync::Arc, time::Duration};
 use tauri::{

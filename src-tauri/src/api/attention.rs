@@ -1,6 +1,5 @@
 use crate::{
     app_state::AppState,
-    db::{interactions, missed_runs, permissions, proposals},
     error::{AppError, AppResult},
 };
 use axum::{
@@ -8,6 +7,7 @@ use axum::{
     extract::{Query, State},
     http::StatusCode,
 };
+use opendesk_storage::repos::{interactions, missed_runs, permissions, proposals};
 use serde::Deserialize;
 use std::sync::Arc;
 

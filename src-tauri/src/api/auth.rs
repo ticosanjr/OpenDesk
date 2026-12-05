@@ -1,6 +1,5 @@
 use crate::{
     app_state::AppState,
-    db::auth_sessions,
     error::{AppError, AppResult},
 };
 use axum::{
@@ -8,6 +7,7 @@ use axum::{
     extract::State,
     http::{HeaderMap, header::AUTHORIZATION},
 };
+use opendesk_storage::repos::auth_sessions;
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;

@@ -216,10 +216,13 @@ flow:
     .await
     .expect("run");
 
+    let today = chrono::Utc::now().date_naive();
+    let from = (today - chrono::Duration::days(1)).format("%Y-%m-%d");
+    let to = (today + chrono::Duration::days(7)).format("%Y-%m-%d");
     let (status, agenda) = call(
         &ctx,
         Method::GET,
-        &format!("/api/calendar/agenda?{query}&from=2026-11-01&to=2026-12-01"),
+        &format!("/api/calendar/agenda?{query}&from={from}&to={to}"),
         None,
     )
     .await;

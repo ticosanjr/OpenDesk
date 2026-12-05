@@ -5,12 +5,10 @@
 //! an endpoint or a configured command. Commands are templates with `{audio}`,
 //! `{out_base}`, `{out_audio}`, `{text}`, `{voice}` and `{language}`.
 
-use crate::{
-    db::settings,
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::settings;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::time::Instant;

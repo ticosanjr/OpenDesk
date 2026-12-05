@@ -1,7 +1,6 @@
 use super::RecipeQuery;
 use crate::{
     app_state::AppState,
-    db::io_bus::{self, InboundInput},
     error::AppResult,
     recipes::{parser, runtime, store},
 };
@@ -9,6 +8,7 @@ use axum::{
     Json,
     extract::{Query, State},
 };
+use opendesk_storage::repos::io_bus::{self, InboundInput};
 use std::sync::Arc;
 
 pub async fn sync(
@@ -180,7 +180,7 @@ pub async fn sync_all_recipe_trigger_sources(state: &Arc<AppState>) -> AppResult
                     "skipping unreadable recipe during source sync"
                 );
                 if let Ok(workspace) =
-                    crate::db::workspaces::get(&state.db, &index.workspace_id).await
+                    opendesk_storage::repos::workspaces::get(&state.db, &index.workspace_id).await
                 {
                     let _ = store::sync_workspace(
                         &state.db,
@@ -193,7 +193,7 @@ pub async fn sync_all_recipe_trigger_sources(state: &Arc<AppState>) -> AppResult
         }
     }
     // Sources linked to recipes that no longer exist are removed.
-    for workspace in crate::db::workspaces::list(&state.db).await? {
+    for workspace in opendesk_storage::repos::workspaces::list(&state.db).await? {
         for source in io_bus::list_inbound(&state.db, &workspace.id).await? {
             let recipe_id = serde_json::from_str::<serde_json::Value>(&source.config_json)
                 .ok()

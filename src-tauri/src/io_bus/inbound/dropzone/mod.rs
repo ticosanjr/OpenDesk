@@ -1,6 +1,5 @@
-use crate::{
-    app_state::AppState, db::io_bus::InboundSource, error::AppResult, io_bus::source_config,
-};
+use crate::{app_state::AppState, error::AppResult, io_bus::source_config};
+use opendesk_storage::repos::io_bus::InboundSource;
 use serde::Deserialize;
 use std::{path::PathBuf, sync::Arc};
 use tokio_util::sync::CancellationToken;
@@ -58,7 +57,8 @@ pub async fn run(
     cancel: CancellationToken,
 ) -> AppResult<()> {
     let config: DropzoneConfig = source_config(&source)?;
-    let workspace = crate::db::workspaces::get(&state.db, &source.workspace_id).await?;
+    let workspace =
+        opendesk_storage::repos::workspaces::get(&state.db, &source.workspace_id).await?;
     let root = PathBuf::from(&workspace.root_path);
     let dropzone = config
         .path
@@ -116,7 +116,7 @@ mod tests {
             .await
             .expect("process");
 
-        let tasks = crate::db::tasks::list(&ctx.state.db, &ctx.workspace_id)
+        let tasks = opendesk_storage::repos::tasks::list(&ctx.state.db, &ctx.workspace_id)
             .await
             .expect("tasks");
         assert_eq!(tasks.len(), 1);
@@ -148,7 +148,7 @@ mod tests {
         .await;
 
         assert!(!file.exists());
-        let tasks = crate::db::tasks::list(&ctx.state.db, &ctx.workspace_id)
+        let tasks = opendesk_storage::repos::tasks::list(&ctx.state.db, &ctx.workspace_id)
             .await
             .expect("tasks");
         assert_eq!(tasks.len(), 1);
@@ -168,7 +168,7 @@ mod tests {
             .await
             .expect("process");
         assert!(file.exists());
-        let tasks = crate::db::tasks::list(&ctx.state.db, &ctx.workspace_id)
+        let tasks = opendesk_storage::repos::tasks::list(&ctx.state.db, &ctx.workspace_id)
             .await
             .expect("tasks");
         assert!(tasks.is_empty());

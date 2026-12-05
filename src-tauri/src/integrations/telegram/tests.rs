@@ -1,7 +1,7 @@
 use super::format::{interaction_markup, parse_selected_options};
 use super::http::{resolve_interaction_callback, resolve_permission_callback};
 use super::*;
-use crate::db::interactions;
+use opendesk_storage::repos::interactions;
 
 #[test]
 fn parses_interaction_replies_and_options() {
@@ -133,7 +133,7 @@ async fn resolves_permission_callbacks() {
         .await
         .expect("resolve");
     assert!(message.contains("aprovada"));
-    let decision = crate::db::permissions::get_by_request(&ctx.state.db, "req-1")
+    let decision = opendesk_storage::repos::permissions::get_by_request(&ctx.state.db, "req-1")
         .await
         .expect("get")
         .decision;

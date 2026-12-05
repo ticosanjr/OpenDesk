@@ -1,9 +1,11 @@
 use super::*;
-use crate::db::{artifacts, calendar as calendar_db, deliveries, queue as queue_db, runs};
 use crate::test_support::{self, TestContext};
 use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode, header::AUTHORIZATION},
+};
+use opendesk_storage::repos::{
+    artifacts, calendar as calendar_db, deliveries, queue as queue_db, runs,
 };
 use serde_json::{Value, json};
 use tower::ServiceExt;

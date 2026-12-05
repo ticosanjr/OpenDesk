@@ -1,8 +1,8 @@
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunOutput, config_value, outbound::artifact_paths, outbound::output_root},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use rust_xlsxwriter::{Format, Workbook};
 use serde::Deserialize;
 use std::path::Path;

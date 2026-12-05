@@ -4,13 +4,15 @@ use crate::{
         validate_items,
     },
     app_state::AppState,
-    db::script_tools::{self, CreateScriptToolInput, ScriptTool, UpdateScriptToolInput},
     error::{AppError, AppResult},
     script_tools::{self as executor, ScriptRunResult},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
+};
+use opendesk_storage::repos::script_tools::{
+    self, CreateScriptToolInput, ScriptTool, UpdateScriptToolInput,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

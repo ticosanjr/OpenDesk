@@ -1,9 +1,9 @@
 use crate::{
     error::{AppError, AppResult},
-    recipe_context::RecipeContext,
     recipes::hitl::HitlRequestPayload,
 };
 use opendesk_channels::discord;
+use opendesk_recipes::context::RecipeContext;
 
 pub async fn dispatch(ctx: &RecipeContext, payload: &HitlRequestPayload) -> AppResult<String> {
     let config = discord::load(&ctx.pool).await?;

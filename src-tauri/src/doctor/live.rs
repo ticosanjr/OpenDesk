@@ -1,4 +1,5 @@
-use crate::{db::settings, paths::AppPaths};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::settings;
 use serde_json::Value;
 
 #[path = "live_system.rs"]
@@ -11,7 +12,7 @@ pub(super) async fn probe_live(
     paths: &AppPaths,
     daemon: &Option<ServiceProbe>,
 ) -> Vec<LiveProbe> {
-    let secrets = std::sync::Arc::new(crate::secrets::SecretStore::new(paths));
+    let secrets = std::sync::Arc::new(opendesk_storage::secrets::SecretStore::new(paths));
     let workspace_id = settings::active_workspace_id(pool).await.ok().flatten();
     let mut probes = Vec::new();
 
@@ -25,7 +26,7 @@ pub(super) async fn probe_live(
         detail: daemon.as_ref().and_then(|probe| probe.error.clone()),
     });
 
-    let adapters = crate::adapters::AdapterService::load(pool).await;
+    let adapters = opendesk_engine::adapters::AdapterService::load(pool).await;
     match adapters {
         Ok(service) => {
             for spec in service.list().into_iter().filter(|spec| spec.kind == "cli") {
@@ -74,7 +75,7 @@ pub(super) async fn probe_live(
         let google = crate::integrations::google_oauth::GoogleOAuth::new(
             pool.clone(),
             secrets.clone(),
-            crate::events::EventBus::new(8),
+            opendesk_storage::events::EventBus::new(8),
         );
         probes.push(match google.status(&workspace_id).await {
             Ok(status) if status.connected => match google.access_token(&workspace_id).await {
@@ -115,7 +116,7 @@ pub(super) async fn probe_live(
     let signal = crate::integrations::signal::load(pool).await.ok();
     probes.push(probe_signal(signal).await);
 
-    let whatsapp = crate::db::settings::get(pool, "channels.whatsapp")
+    let whatsapp = opendesk_storage::repos::settings::get(pool, "channels.whatsapp")
         .await
         .ok()
         .flatten();
@@ -125,7 +126,7 @@ pub(super) async fn probe_live(
         .flatten();
     probes.push(probe_whatsapp(whatsapp, whatsapp_token).await);
 
-    let mtls = crate::mtls::from_env();
+    let mtls = opendesk_enterprise::auth::mtls::from_env();
     probes.push(LiveProbe {
         name: "mtls".into(),
         status: if mtls.configured {

@@ -1,13 +1,10 @@
-use crate::{
-    app_state::AppState,
-    db::tickets::{self, Ticket, UpdateTicketInput},
-    error::AppResult,
-    events::OpenDeskWsEvent,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::tickets::{self, Ticket, UpdateTicketInput};
 use serde::Deserialize;
 use std::sync::Arc;
 

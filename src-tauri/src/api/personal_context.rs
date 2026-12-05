@@ -5,12 +5,12 @@ use crate::{
     app_state::AppState,
     config_bundle,
     error::{AppError, AppResult},
-    personal_context::{self, PersonalContextGroup, PersonalContextInput},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_engine::personal_context::{self, PersonalContextGroup, PersonalContextInput};
 use serde::Deserialize;
 use std::sync::Arc;
 

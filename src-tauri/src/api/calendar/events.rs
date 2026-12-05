@@ -4,7 +4,6 @@ use super::{
 };
 use crate::{
     app_state::AppState,
-    db::calendar::{self, CalendarEvent, CreateEventInput, UpdateEventInput},
     error::{AppError, AppResult},
     integrations::{google_api::GoogleApi, google_calendar},
 };
@@ -13,6 +12,7 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
 };
+use opendesk_storage::repos::calendar::{self, CalendarEvent, CreateEventInput, UpdateEventInput};
 use std::sync::Arc;
 
 pub async fn list_events(

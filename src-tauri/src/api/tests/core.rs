@@ -800,9 +800,9 @@ async fn blueprints_list_apply_and_skip_existing_files() {
 #[tokio::test]
 async fn dashboard_decodes_zero_cost_runs_as_real() {
     let ctx = test_support::context().await;
-    crate::db::runs::create(
+    opendesk_storage::repos::runs::create(
         &ctx.state.db,
-        crate::db::runs::CreateRunInput {
+        opendesk_storage::repos::runs::CreateRunInput {
             id: "run-zero-cost".into(),
             queue_job_id: None,
             workspace_id: ctx.workspace_id.clone(),
@@ -821,11 +821,11 @@ async fn dashboard_decodes_zero_cost_runs_as_real() {
     )
     .await
     .expect("run");
-    crate::db::runs::finish(
+    opendesk_storage::repos::runs::finish(
         &ctx.state.db,
         "run-zero-cost",
         "SUCCESS",
-        &crate::db::runs::RunUsage::default(),
+        &opendesk_storage::repos::runs::RunUsage::default(),
         10,
         Some("ok"),
         None,
@@ -1078,13 +1078,13 @@ async fn google_status_config_and_mcp_registration_work_offline() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{registered}");
-    let document = crate::config_sync::jsonc_editor::read_for_scope(
-        &crate::config_sync::paths::StudioPaths::new(Some(ctx.workspace_root.clone())),
+    let document = opendesk_engine::config_sync::jsonc_editor::read_for_scope(
+        &opendesk_engine::config_sync::paths::StudioPaths::new(Some(ctx.workspace_root.clone())),
         "workspace",
     )
     .expect("config");
     assert!(
-        crate::config_sync::jsonc_editor::list_mcp_servers(&document)
+        opendesk_engine::config_sync::jsonc_editor::list_mcp_servers(&document)
             .iter()
             .any(|server| server.name == "opendesk-google")
     );
@@ -1103,7 +1103,7 @@ async fn google_status_config_and_mcp_registration_work_offline() {
 async fn permissions_list_decide_agent_states_and_context() {
     let ctx = test_support::context().await;
     let query = format!("workspace_id={}", ctx.workspace_id);
-    crate::db::permissions::create(
+    opendesk_storage::repos::permissions::create(
         &ctx.state.db,
         None,
         None,

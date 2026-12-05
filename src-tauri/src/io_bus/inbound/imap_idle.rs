@@ -1,11 +1,11 @@
 use crate::{
     app_state::AppState,
-    db::io_bus::{self, InboundSource},
     error::{AppError, AppResult},
     io_bus::{NormalizedTaskEvent, source_config},
 };
 use async_imap::Client;
 use futures_util::TryStreamExt;
+use opendesk_storage::repos::io_bus::{self, InboundSource};
 use serde::Deserialize;
 use std::{path::PathBuf, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
@@ -167,7 +167,8 @@ async fn poll_once(
             let references = parsed
                 .references()
                 .map(|values| values.iter().collect::<Vec<_>>().join(" "));
-            let workspace = crate::db::workspaces::get(&state.db, &source.workspace_id).await?;
+            let workspace =
+                opendesk_storage::repos::workspaces::get(&state.db, &source.workspace_id).await?;
             let root = PathBuf::from(&workspace.root_path);
             let attachment_dir = root.join("input").join("attachments").join(
                 message_id
@@ -256,19 +257,28 @@ async fn save_email_chat(
         .next()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or(message_id);
-    let mut thread =
-        crate::db::chat::find_external(&state.db, &source.workspace_id, "email", candidate).await?;
+    let mut thread = opendesk_storage::repos::chat::find_external(
+        &state.db,
+        &source.workspace_id,
+        "email",
+        candidate,
+    )
+    .await?;
     if thread.is_none() && candidate != message_id {
-        thread =
-            crate::db::chat::find_external(&state.db, &source.workspace_id, "email", message_id)
-                .await?;
+        thread = opendesk_storage::repos::chat::find_external(
+            &state.db,
+            &source.workspace_id,
+            "email",
+            message_id,
+        )
+        .await?;
     }
     let thread = match thread {
         Some(thread) => thread,
         None => {
-            crate::db::chat::create_thread(
+            opendesk_storage::repos::chat::create_thread(
                 &state.db,
-                crate::db::chat::CreateThreadInput {
+                opendesk_storage::repos::chat::CreateThreadInput {
                     workspace_id: source.workspace_id.clone(),
                     title: Some(format!("E-mail · {subject}")),
                     agent: "build".into(),
@@ -287,7 +297,7 @@ async fn save_email_chat(
         "in_reply_to": in_reply_to,
         "attachments": attachments,
     });
-    crate::db::chat::add_message(
+    opendesk_storage::repos::chat::add_message(
         &state.db,
         &thread.id,
         "user",
@@ -297,7 +307,7 @@ async fn save_email_chat(
     .await?;
     state
         .events
-        .publish(crate::events::OpenDeskWsEvent::ChatUpdated {
+        .publish(opendesk_storage::events::OpenDeskWsEvent::ChatUpdated {
             thread_id: thread.id,
             workspace_id: source.workspace_id.clone(),
         });
@@ -377,12 +387,15 @@ mod tests {
         )
         .await
         .expect("reply");
-        let threads =
-            crate::db::chat::list_threads(&ctx.state.db, &ctx.workspace_id, Some("email"))
-                .await
-                .expect("threads");
+        let threads = opendesk_storage::repos::chat::list_threads(
+            &ctx.state.db,
+            &ctx.workspace_id,
+            Some("email"),
+        )
+        .await
+        .expect("threads");
         assert_eq!(threads.len(), 1);
-        let messages = crate::db::chat::list_messages(&ctx.state.db, &threads[0].id)
+        let messages = opendesk_storage::repos::chat::list_messages(&ctx.state.db, &threads[0].id)
             .await
             .expect("messages");
         assert_eq!(messages.len(), 2);

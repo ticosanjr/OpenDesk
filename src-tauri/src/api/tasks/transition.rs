@@ -1,13 +1,13 @@
 use crate::{
     app_state::AppState,
-    db::{queue, settings, tasks},
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
 };
 use axum::{
     Json,
     extract::{Path, State},
 };
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{queue, settings, tasks};
 use serde::Deserialize;
 use std::sync::Arc;
 

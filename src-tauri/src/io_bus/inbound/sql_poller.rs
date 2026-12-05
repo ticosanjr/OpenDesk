@@ -1,9 +1,9 @@
 use crate::{
     app_state::AppState,
-    db::io_bus::{self, InboundSource},
     error::{AppError, AppResult},
     io_bus::{NormalizedTaskEvent, source_config},
 };
+use opendesk_storage::repos::io_bus::{self, InboundSource};
 use serde::Deserialize;
 use sqlx::{Column, Row};
 use std::{sync::Arc, time::Duration};

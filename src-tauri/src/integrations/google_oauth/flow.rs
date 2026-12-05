@@ -1,11 +1,9 @@
 use super::{AUTH_URL, GOOGLE_SCOPES, REVOKE_URL, TOKEN_URL, USERINFO_URL, refresh_key};
-use crate::{
-    db::integrations,
-    error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
-};
+use crate::error::{AppError, AppResult};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, Duration, Utc};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::integrations;
 use rand::RngCore;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};

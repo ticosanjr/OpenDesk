@@ -1,9 +1,9 @@
 use crate::{
     app_state::AppState,
-    db,
     error::AppResult,
     recipes::{engine, parser, store},
 };
+use opendesk_storage::repos as db;
 use std::{
     collections::HashSet,
     path::PathBuf,
@@ -123,7 +123,7 @@ pub(super) async fn scan_folder_triggers(
         // Folder/RSYNC triggers are materialized as io_bus sources and handled
         // by the dropzone worker. The scanner stays as a fallback for recipes
         // whose sources were not synced yet.
-        if crate::db::io_bus::list_inbound(&state.db, &index.workspace_id)
+        if opendesk_storage::repos::io_bus::list_inbound(&state.db, &index.workspace_id)
             .await
             .unwrap_or_default()
             .iter()

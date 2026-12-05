@@ -2,13 +2,13 @@ use super::RecipeQuery;
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
     recipes::{engine, parser, store},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::events::OpenDeskWsEvent;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -183,7 +183,8 @@ pub async fn cancel_run(
     }
     store::request_cancel(&state.db, &id).await?;
     if let Some(task_id) = run.task_id.as_deref()
-        && let Ok(jobs) = crate::db::queue::list(&state.db, Some(&run.workspace_id)).await
+        && let Ok(jobs) =
+            opendesk_storage::repos::queue::list(&state.db, Some(&run.workspace_id)).await
     {
         for job in jobs
             .into_iter()

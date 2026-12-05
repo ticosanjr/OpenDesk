@@ -4,11 +4,9 @@
 //! up without editing a hardcoded list. Each row is stored as JSON in column
 //! order; BLOBs use a `{"$blob":"<base64>"}` wrapper.
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use opendesk_storage::paths::AppPaths;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sqlx::{Row, Sqlite, SqliteConnection, SqlitePool, TypeInfo, ValueRef, sqlite::SqliteRow};

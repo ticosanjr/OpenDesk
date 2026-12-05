@@ -1,7 +1,5 @@
 use crate::{
     app_state::AppState,
-    config_sync::{jsonc_editor, paths::StudioPaths},
-    db::workspaces,
     error::{AppError, AppResult},
     integrations::google_oauth::{GOOGLE_SCOPES, GoogleStatus},
 };
@@ -9,6 +7,8 @@ use axum::{
     Json,
     extract::{Query, State},
 };
+use opendesk_engine::config_sync::{jsonc_editor, paths::StudioPaths};
+use opendesk_storage::repos::workspaces;
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Arc};
 

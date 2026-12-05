@@ -1,9 +1,7 @@
 use super::super::{AgendaItem, rfc3339, status_for};
-use crate::{
-    db::{queue::QueueJob, runs::TaskRun},
-    recipes::store::RecipeRun,
-};
+use crate::recipes::store::RecipeRun;
 use chrono::{DateTime, Utc};
+use opendesk_storage::repos::{queue::QueueJob, runs::TaskRun};
 
 pub(super) fn execution_color(status: &str) -> Option<String> {
     match status.to_uppercase().as_str() {

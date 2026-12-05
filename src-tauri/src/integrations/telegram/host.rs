@@ -7,9 +7,9 @@ use super::{
 use crate::{
     app_state::AppState,
     chat,
-    db::{channel_bots, chat as chat_db, interactions, settings},
     error::{AppError, AppResult},
 };
+use opendesk_storage::repos::{channel_bots, chat as chat_db, interactions, settings};
 use serde_json::json;
 use std::{sync::Arc, time::Duration};
 use tokio::sync::Mutex;
@@ -282,7 +282,7 @@ async fn handle_incoming(
     {
         let approve = lower.starts_with("aprovar ");
         let prefix = rest.split_whitespace().next().unwrap_or_default();
-        let decision = crate::db::permissions::decide_prefix(
+        let decision = opendesk_storage::repos::permissions::decide_prefix(
             &state.db,
             prefix,
             if approve { "once" } else { "reject" },
@@ -388,7 +388,7 @@ async fn handle_incoming(
             .await?;
             state
                 .events
-                .publish(crate::events::OpenDeskWsEvent::ChatUpdated {
+                .publish(opendesk_storage::events::OpenDeskWsEvent::ChatUpdated {
                     thread_id: thread.id.clone(),
                     workspace_id: thread.workspace_id.clone(),
                 });
@@ -402,7 +402,7 @@ async fn handle_incoming(
     {
         chat_db::update_session(&state.db, &thread.id, session).await?;
     }
-    let templates = crate::dsh_router::prompt_templates::PromptTemplates::load(
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
         &state.db,
         Some(&thread.workspace_id),
     )

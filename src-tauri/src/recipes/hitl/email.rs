@@ -1,13 +1,14 @@
 use crate::{
     error::{AppError, AppResult},
     integrations::smtp_mailer,
-    recipe_context::RecipeContext,
     recipes::hitl::{HitlRequestPayload, parse_reply, resolve},
     recipes::store,
 };
+use opendesk_recipes::context::RecipeContext;
 
 pub async fn dispatch(ctx: &RecipeContext, payload: &HitlRequestPayload) -> AppResult<String> {
-    let workspace = crate::db::workspaces::get(&ctx.pool, &payload.workspace_id).await?;
+    let workspace =
+        opendesk_storage::repos::workspaces::get(&ctx.pool, &payload.workspace_id).await?;
     let to = workspace
         .default_email_recipient
         .as_deref()
@@ -43,7 +44,7 @@ pub async fn dispatch(ctx: &RecipeContext, payload: &HitlRequestPayload) -> AppR
                     .and_then(|value| value.to_str())
                     .unwrap_or("anexo")
                     .to_string(),
-                mime: crate::media::mime_for_path(std::path::Path::new(path)).to_string(),
+                mime: opendesk_engine::media::mime_for_path(std::path::Path::new(path)).to_string(),
                 bytes,
             })
         })
@@ -105,7 +106,7 @@ pub async fn send_ack(
     subject: &str,
     message: &str,
 ) -> AppResult<()> {
-    let workspace = crate::db::workspaces::get(&ctx.pool, workspace_id).await?;
+    let workspace = opendesk_storage::repos::workspaces::get(&ctx.pool, workspace_id).await?;
     let Some(to) = workspace.default_email_recipient else {
         return Ok(());
     };

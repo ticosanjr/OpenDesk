@@ -12,12 +12,9 @@ pub mod telegram;
 
 pub use opendesk_recipes::hitl::*;
 
-use crate::{
-    app_state::AppState,
-    error::AppError,
-    recipe_context::{HitlChannelDispatcher, HitlChannelRequest, RecipeContext},
-};
+use crate::{app_state::AppState, error::AppError};
 use async_trait::async_trait;
+use opendesk_recipes::context::{HitlChannelDispatcher, HitlChannelRequest, RecipeContext};
 use std::sync::Arc;
 
 pub struct ShellHitlChannels {

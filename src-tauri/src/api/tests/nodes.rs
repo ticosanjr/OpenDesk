@@ -240,9 +240,9 @@ async fn node_sync_downloads_a_bundle_and_uploads_changed_content() {
     )
     .await;
     let token = created["token"].as_str().expect("token").to_string();
-    let job = crate::db::queue::enqueue(
+    let job = opendesk_storage::repos::queue::enqueue(
         &ctx.state.db,
-        crate::db::queue::EnqueueInput {
+        opendesk_storage::repos::queue::EnqueueInput {
             workspace_id: ctx.workspace_id.clone(),
             task_id: None,
             schedule_id: None,
@@ -298,7 +298,7 @@ async fn node_sync_downloads_a_bundle_and_uploads_changed_content() {
     let temp = tempfile::TempDir::new().expect("temp");
     let bundle = temp.path().join("bundle.tar.zst");
     std::fs::write(&bundle, bytes).expect("bundle");
-    crate::workspace_sync::apply(&bundle, temp.path(), false).expect("apply");
+    opendesk_enterprise::cluster::sync::apply(&bundle, temp.path(), false).expect("apply");
     assert_eq!(
         std::fs::read_to_string(temp.path().join("base.txt")).expect("base"),
         "base\n"
@@ -350,9 +350,9 @@ async fn expired_node_lease_is_reclaimed_without_duplicating_the_job() {
     .await;
     let token_a = first["token"].as_str().expect("token a");
     let token_b = second["token"].as_str().expect("token b");
-    let job = crate::db::queue::enqueue(
+    let job = opendesk_storage::repos::queue::enqueue(
         &ctx.state.db,
-        crate::db::queue::EnqueueInput {
+        opendesk_storage::repos::queue::EnqueueInput {
             workspace_id: ctx.workspace_id.clone(),
             task_id: None,
             schedule_id: None,

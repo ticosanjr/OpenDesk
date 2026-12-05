@@ -1,12 +1,12 @@
 use crate::{
     app_state::AppState,
-    db::chat::{self as chat_db, ChatThread, CreateThreadInput},
     error::{AppError, AppResult},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::repos::chat::{self as chat_db, ChatThread, CreateThreadInput};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -39,7 +39,7 @@ pub async fn create_thread(
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        && crate::opencode_client::rest_client::ModelRefDto::parse(model).is_none()
+        && opendesk_engine::opencode_client::rest_client::ModelRefDto::parse(model).is_none()
     {
         return Err(AppError::BadRequest(format!(
             "modelo inválido '{model}'; use provider/modelo ou provider/modelo#variant"
@@ -48,7 +48,7 @@ pub async fn create_thread(
     let thread = chat_db::create_thread(&state.db, input).await?;
     state
         .events
-        .publish(crate::events::OpenDeskWsEvent::ChatUpdated {
+        .publish(opendesk_storage::events::OpenDeskWsEvent::ChatUpdated {
             thread_id: thread.id.clone(),
             workspace_id: thread.workspace_id.clone(),
         });
@@ -58,7 +58,7 @@ pub async fn create_thread(
 #[derive(Debug, Serialize)]
 pub struct ThreadDetail {
     pub thread: ChatThread,
-    pub messages: Vec<crate::db::chat::ChatMessage>,
+    pub messages: Vec<opendesk_storage::repos::chat::ChatMessage>,
 }
 
 pub async fn get_thread(
@@ -73,10 +73,10 @@ pub async fn get_thread(
 pub async fn latest_turn(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
-) -> AppResult<Json<Option<crate::db::chat_turns::ChatTurn>>> {
+) -> AppResult<Json<Option<opendesk_storage::repos::chat_turns::ChatTurn>>> {
     let _ = chat_db::get_thread(&state.db, &id).await?;
     Ok(Json(
-        crate::db::chat_turns::latest_for_thread(&state.db, &id).await?,
+        opendesk_storage::repos::chat_turns::latest_for_thread(&state.db, &id).await?,
     ))
 }
 
@@ -88,7 +88,7 @@ pub async fn delete_thread(
     chat_db::delete_thread(&state.db, &id).await?;
     state
         .events
-        .publish(crate::events::OpenDeskWsEvent::ChatUpdated {
+        .publish(opendesk_storage::events::OpenDeskWsEvent::ChatUpdated {
             thread_id: thread.id,
             workspace_id: thread.workspace_id,
         });
@@ -106,7 +106,7 @@ pub async fn update_thread(
     let thread = chat_db::get_thread(&state.db, &id).await?;
     state
         .events
-        .publish(crate::events::OpenDeskWsEvent::ChatUpdated {
+        .publish(opendesk_storage::events::OpenDeskWsEvent::ChatUpdated {
             thread_id: thread.id.clone(),
             workspace_id: thread.workspace_id.clone(),
         });

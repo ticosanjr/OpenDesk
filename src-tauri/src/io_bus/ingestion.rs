@@ -1,13 +1,13 @@
 use super::NormalizedTaskEvent;
 use crate::{
     app_state::AppState,
-    db::{
-        self,
-        io_bus::InboundSource,
-        tasks::{self, CreateTaskInput},
-    },
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
+};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{
+    self as db,
+    io_bus::InboundSource,
+    tasks::{self, CreateTaskInput},
 };
 use std::sync::Arc;
 use uuid::Uuid;
@@ -47,7 +47,8 @@ pub async fn ingest(
             // whether it runs a prompt or a recipe, so ingest does not create
             // a task in that case.
             "SCHEDULE" => {
-                if let Ok(schedule) = crate::db::schedules::get(&state.db, &id).await {
+                if let Ok(schedule) = opendesk_storage::repos::schedules::get(&state.db, &id).await
+                {
                     return crate::api::schedules::execute_schedule_from_source(
                         state, &schedule, &event,
                     )
@@ -85,9 +86,9 @@ pub async fn ingest(
                 ));
             }
             "TICKET" => {
-                crate::db::tickets::create(
+                opendesk_storage::repos::tickets::create(
                     &state.db,
-                    crate::db::tickets::CreateTicketInput {
+                    opendesk_storage::repos::tickets::CreateTicketInput {
                         workspace_id: source.workspace_id.clone(),
                         source: format!("io_bus:{}", source.id),
                         source_ref: Some(event.external_id.clone()),

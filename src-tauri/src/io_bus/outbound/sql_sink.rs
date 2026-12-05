@@ -1,8 +1,8 @@
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunOutput, config_value, outbound::output_root},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -83,8 +83,8 @@ pub async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::io_bus::OutboundSink;
     use crate::io_bus::{IoContext, RunArtifact, RunOutput};
+    use opendesk_storage::repos::io_bus::OutboundSink;
     use serde_json::json;
 
     fn sink(config: serde_json::Value) -> OutboundSink {

@@ -1,10 +1,10 @@
 use crate::{
     app_state::AppState,
-    db::calendar::{self, CalendarSource, ExternalEventInput},
     error::{AppError, AppResult},
     integrations::google_api::GoogleApi,
 };
 use chrono::{DateTime, Duration, NaiveDate, SecondsFormat, Utc};
+use opendesk_storage::repos::calendar::{self, CalendarSource, ExternalEventInput};
 use serde::Serialize;
 use serde_json::Value;
 use std::sync::Arc;

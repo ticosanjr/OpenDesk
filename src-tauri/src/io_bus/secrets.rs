@@ -1,9 +1,7 @@
 use super::secrets_guard;
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-    secrets::SecretStore,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::secrets::SecretStore;
 use uuid::Uuid;
 
 pub const WEBHOOK_SECRET_NAMESPACE: &str = "io_bus";

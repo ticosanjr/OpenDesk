@@ -1,14 +1,16 @@
 use crate::{
     app_state::AppState,
     chat,
-    db::{chat as chat_db, workspaces},
-    dsh_router::{context_packer::PromptSection, prompt_templates::PromptTemplates},
     error::{AppError, AppResult},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_engine::dsh_router::{
+    context_packer::PromptSection, prompt_templates::PromptTemplates,
+};
+use opendesk_storage::repos::{chat as chat_db, workspaces};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -34,7 +36,8 @@ pub async fn send_message(
     let mut content = body.content;
     let mut attachments = Vec::new();
     if !body.attachments.is_empty() {
-        let workspace = crate::db::workspaces::get(&state.db, &thread.workspace_id).await?;
+        let workspace =
+            opendesk_storage::repos::workspaces::get(&state.db, &thread.workspace_id).await?;
         for attachment in body.attachments {
             let saved = crate::api::attachments::save_base64(
                 std::path::Path::new(&workspace.root_path),
@@ -58,7 +61,7 @@ pub async fn send_message(
     } else {
         Some(serde_json::json!({ "attachments": attachments }).to_string())
     };
-    let templates = crate::dsh_router::prompt_templates::PromptTemplates::load(
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
         &state.db,
         Some(&thread.workspace_id),
     )
@@ -109,7 +112,7 @@ pub async fn prompt_preview(
     let personal = if personal_body.is_empty() {
         String::new()
     } else {
-        crate::dsh_router::prompt_templates::render(
+        opendesk_engine::dsh_router::prompt_templates::render(
             &templates.personal_block,
             &[("personal_context", &personal_body)],
         )
@@ -144,7 +147,7 @@ pub async fn prompt_preview(
             id: "structured_memory".into(),
             label: "Memória estruturada relevante".into(),
             source: "Memória (chat)".into(),
-            content: crate::dsh_router::prompt_templates::render(
+            content: opendesk_engine::dsh_router::prompt_templates::render(
                 &templates.structured_memory_block,
                 &[("structured_memory", memory_bodies.structured.trim())],
             ),
@@ -156,7 +159,8 @@ pub async fn prompt_preview(
         source: cap_first(&thread.source),
         content: channel.clone(),
     });
-    let memory_policy = crate::dsh_router::prompt_templates::render(&templates.memory_policy, &[]);
+    let memory_policy =
+        opendesk_engine::dsh_router::prompt_templates::render(&templates.memory_policy, &[]);
     if !memory_policy.trim().is_empty() {
         sections.push(PromptSection {
             id: "memory_policy".into(),
@@ -178,8 +182,8 @@ pub async fn prompt_preview(
         .filter(|section| section.id != "message")
         .cloned()
         .collect::<Vec<_>>();
-    let prompt = crate::dsh_router::context_packer::render_sections_with(
-        &crate::dsh_router::context_packer::PromptBlocks {
+    let prompt = opendesk_engine::dsh_router::context_packer::render_sections_with(
+        &opendesk_engine::dsh_router::context_packer::PromptBlocks {
             harness_id: "opencode",
             untrusted_data: &content,
             output_schema: None,
@@ -220,18 +224,19 @@ pub async fn interrupt_thread(
     let (turn_id, session_id) = match state.cancel_chat_turn(&thread.id) {
         Some(value) => value,
         None => {
-            let Some(active) = crate::db::chat_turns::active_for_thread(&state.db, &id).await?
+            let Some(active) =
+                opendesk_storage::repos::chat_turns::active_for_thread(&state.db, &id).await?
             else {
                 return Err(AppError::Conflict(
                     "nenhuma execução em andamento nesta conversa".into(),
                 ));
             };
-            let _ = crate::db::chat_turns::finish(
+            let _ = opendesk_storage::repos::chat_turns::finish(
                 &state.db,
                 &active.id,
                 "CANCELLED",
                 active.assistant_content.as_deref(),
-                &crate::db::runs::RunUsage::default(),
+                &opendesk_storage::repos::runs::RunUsage::default(),
                 active.duration_ms,
                 Some("cancelled"),
                 Some("interrompido pelo usuário"),

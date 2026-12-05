@@ -1,5 +1,5 @@
 use super::*;
-use crate::db::runs::{CreateRunInput, RunUsage};
+use opendesk_storage::repos::runs::{CreateRunInput, RunUsage};
 
 #[tokio::test]
 async fn exports_runs_as_markdown_html_and_json() {

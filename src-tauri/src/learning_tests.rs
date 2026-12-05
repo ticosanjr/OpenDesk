@@ -1,6 +1,6 @@
 use super::*;
-use crate::db::runs::{self, CreateRunInput, RunUsage};
 use crate::test_support;
+use opendesk_storage::repos::runs::{self, CreateRunInput, RunUsage};
 
 async fn seed_run(
     ctx: &test_support::TestContext,

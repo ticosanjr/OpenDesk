@@ -1,9 +1,9 @@
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    secrets::SecretStore,
-    update_signing,
 };
+use opendesk_enterprise::auth::update_signing;
+use opendesk_storage::secrets::SecretStore;
 use semver::Version;
 use serde_json::Value;
 use std::{

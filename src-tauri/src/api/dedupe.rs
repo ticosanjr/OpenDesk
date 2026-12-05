@@ -1,5 +1,6 @@
-use crate::{app_state::AppState, dedupe, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{Json, extract::State};
+use opendesk_storage::dedupe;
 use std::sync::Arc;
 
 pub async fn get(State(state): State<Arc<AppState>>) -> AppResult<Json<dedupe::DedupeSettings>> {

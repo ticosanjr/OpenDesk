@@ -1,7 +1,6 @@
 use super::{CalendarQuery, ImportBody, SourceOptionsBody};
 use crate::{
     app_state::AppState,
-    db::calendar,
     error::{AppError, AppResult},
     integrations::{google_api::GoogleApi, google_calendar},
 };
@@ -9,6 +8,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::repos::calendar;
 use std::sync::Arc;
 
 pub async fn google_calendars(

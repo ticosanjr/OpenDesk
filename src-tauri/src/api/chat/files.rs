@@ -1,6 +1,5 @@
 use crate::{
     app_state::AppState,
-    db::{chat as chat_db, workspaces},
     error::{AppError, AppResult},
     integrations::{signal, telegram},
 };
@@ -8,6 +7,7 @@ use axum::{
     Json,
     extract::{Path, State},
 };
+use opendesk_storage::repos::{chat as chat_db, workspaces};
 use serde::Deserialize;
 use std::path::PathBuf;
 use std::sync::Arc;

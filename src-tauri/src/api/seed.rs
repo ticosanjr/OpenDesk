@@ -4,17 +4,17 @@
 
 use crate::{
     app_state::AppState,
-    db::{
-        artifacts::{self, CreateArtifactInput},
-        permissions,
-        proposals::{self, ProposalInput},
-        runs::{self, CreateRunInput, RunUsage},
-        tasks, workspaces,
-    },
     error::{AppError, AppResult},
     recipes::{parser, store as recipe_store},
 };
 use axum::{Json, extract::State};
+use opendesk_storage::repos::{
+    artifacts::{self, CreateArtifactInput},
+    permissions,
+    proposals::{self, ProposalInput},
+    runs::{self, CreateRunInput, RunUsage},
+    tasks, workspaces,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;

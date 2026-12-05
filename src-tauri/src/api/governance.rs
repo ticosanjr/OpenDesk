@@ -1,7 +1,5 @@
 use crate::{
     app_state::AppState,
-    config_sync::{agents, paths::StudioPaths},
-    db::{tasks, workspaces},
     error::{AppError, AppResult},
     governance::{self, AgentGoalInput, AgentProfileInput, DelegationInput},
 };
@@ -9,6 +7,8 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_engine::config_sync::{agents, paths::StudioPaths};
+use opendesk_storage::repos::{tasks, workspaces};
 use serde::Deserialize;
 use serde_json::json;
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
@@ -217,7 +217,7 @@ pub async fn resolve_delegation(
     if error.is_some() {
         state
             .events
-            .publish(crate::events::OpenDeskWsEvent::TaskUpdated {
+            .publish(opendesk_storage::events::OpenDeskWsEvent::TaskUpdated {
                 task_id: task.id.clone(),
                 workspace_id: workspace_id.clone(),
                 stage: task.status.clone(),

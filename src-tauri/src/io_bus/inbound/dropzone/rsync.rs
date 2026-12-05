@@ -12,7 +12,7 @@ pub(super) fn spawn(
 ) {
     tokio::spawn(async move {
         let key_path = if let Some(key) = config.ssh_key_ref.as_deref() {
-            crate::secrets::SecretStore::new(&state.paths)
+            opendesk_storage::secrets::SecretStore::new(&state.paths)
                 .get("io_bus", key)
                 .ok()
                 .flatten()

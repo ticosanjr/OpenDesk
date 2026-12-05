@@ -1,12 +1,12 @@
 use crate::{
     app_state::AppState,
-    db::{tasks, workspaces},
     error::{AppError, AppResult},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::repos::{tasks, workspaces};
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -95,7 +95,12 @@ pub async fn post_task_memory(
     let cleaned = remove_memory_blocks(&existing, &id, body.run_id.as_deref());
     let marker = memory_marker(&id, body.run_id.as_deref());
     let next = format!("{}{}", cleaned.trim_end(), memory_block(&marker, content));
-    crate::config_sync::file_ops::write_text_atomic(&path, &next, None, &state.paths.backups_dir)?;
+    opendesk_engine::config_sync::file_ops::write_text_atomic(
+        &path,
+        &next,
+        None,
+        &state.paths.backups_dir,
+    )?;
     Ok(Json(serde_json::json!({ "ok": true, "path": path })))
 }
 
@@ -115,7 +120,7 @@ pub async fn delete_task_memory(
     let existing = std::fs::read_to_string(&path).unwrap_or_default();
     let next = remove_memory_blocks(&existing, &id, query.run_id.as_deref());
     if next != existing {
-        crate::config_sync::file_ops::write_text_atomic(
+        opendesk_engine::config_sync::file_ops::write_text_atomic(
             &path,
             &next,
             None,

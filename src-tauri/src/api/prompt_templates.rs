@@ -1,13 +1,13 @@
 use crate::{
     api::bundles::{BundleImportBody, envelope, validate_envelope, validate_items},
     app_state::AppState,
-    dsh_router::prompt_templates::{self, PromptTemplateField, PromptTemplates},
     error::{AppError, AppResult},
 };
 use axum::{
     Json,
     extract::{Query, State},
 };
+use opendesk_engine::dsh_router::prompt_templates::{self, PromptTemplateField, PromptTemplates};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -38,7 +38,7 @@ async fn resolve_workspace(state: &AppState, requested: Option<&str>) -> AppResu
     if let Some(id) = requested.map(str::trim).filter(|value| !value.is_empty()) {
         return Ok(Some(id.to_string()));
     }
-    crate::db::settings::active_workspace_id(&state.db)
+    opendesk_storage::repos::settings::active_workspace_id(&state.db)
         .await
         .map_err(Into::into)
 }

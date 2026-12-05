@@ -1,10 +1,10 @@
 use crate::{
     app_state::AppState,
-    db::{self, permissions},
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
     io_bus::{NormalizedTaskEvent, source_config},
 };
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{self as db, permissions};
 use serde::Deserialize;
 use std::{sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;

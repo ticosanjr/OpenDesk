@@ -1,13 +1,10 @@
-use crate::{
-    app_state::AppState,
-    db::{self, permissions},
-    error::AppResult,
-    events::OpenDeskWsEvent,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{self as db, permissions};
 use serde::Deserialize;
 use std::sync::Arc;
 

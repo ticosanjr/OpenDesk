@@ -232,7 +232,7 @@ async fn run_node(
             .get("run_id")
             .and_then(Value::as_str)
             .map(str::to_string);
-        let sandbox: crate::sandbox::SandboxPolicy = claim
+        let sandbox: opendesk_engine::sandbox::SandboxPolicy = claim
             .get("sandbox")
             .cloned()
             .and_then(|value| serde_json::from_value(value).ok())

@@ -5,10 +5,8 @@ use std::path::{Component, Path, PathBuf};
 use include_dir::Dir;
 use sha2::{Digest, Sha256};
 
-use crate::{
-    config_sync::paths::StudioPaths,
-    error::{AppError, AppResult},
-};
+use crate::error::{AppError, AppResult};
+use opendesk_engine::config_sync::paths::StudioPaths;
 
 use super::{
     BUNDLE,

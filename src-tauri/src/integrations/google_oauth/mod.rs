@@ -4,14 +4,12 @@ mod flow;
 #[cfg(test)]
 mod tests;
 
-use crate::{
-    db::{integrations, settings},
-    error::{AppError, AppResult},
-    events::EventBus,
-    secrets::SecretStore,
-};
+use crate::error::{AppError, AppResult};
 #[cfg(test)]
 use flow::random_urlsafe;
+use opendesk_storage::events::EventBus;
+use opendesk_storage::repos::{integrations, settings};
+use opendesk_storage::secrets::SecretStore;
 use serde::Serialize;
 use sqlx::SqlitePool;
 use std::{

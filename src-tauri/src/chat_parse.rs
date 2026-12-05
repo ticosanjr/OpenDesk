@@ -2,8 +2,8 @@
 //!
 //! Kept out of `chat.rs` so the orchestration file stays reviewable.
 
-use crate::db::runs::RunUsage;
-use crate::opencode_client::rest_client::ModelRefDto;
+use opendesk_engine::opencode_client::rest_client::ModelRefDto;
+use opendesk_storage::repos::runs::RunUsage;
 use serde::Serialize;
 use serde_json::Value;
 

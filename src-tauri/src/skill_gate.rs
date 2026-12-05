@@ -5,11 +5,9 @@
 //! below the configured threshold. It is deliberately deterministic and does
 //! not call a model; shadow-case replay will plug into the same records later.
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-    skill_eval,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_enterprise::eval::skills as skill_eval;
+use opendesk_storage::paths::AppPaths;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 use std::path::Path;
@@ -192,7 +190,7 @@ pub async fn decide(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db;
+    use opendesk_storage::repos as db;
 
     #[tokio::test]
     async fn blocks_a_skill_with_regression_and_allows_a_pass() {

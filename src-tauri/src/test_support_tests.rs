@@ -1,4 +1,5 @@
-use crate::{app_state::AppState, paths::AppPaths};
+use crate::app_state::AppState;
+use opendesk_storage::paths::AppPaths;
 use std::{path::PathBuf, sync::Arc};
 use tempfile::TempDir;
 
@@ -53,7 +54,7 @@ pub async fn context() -> TestContext {
         .execute(&state.db)
         .await
         .expect("workspace");
-    crate::db::settings::set_active_workspace(&state.db, &workspace_id)
+    opendesk_storage::repos::settings::set_active_workspace(&state.db, &workspace_id)
         .await
         .expect("active workspace");
     TestContext {

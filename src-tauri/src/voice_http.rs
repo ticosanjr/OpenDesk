@@ -1,10 +1,8 @@
 //! OpenAI-compatible HTTP providers for TTS and STT.
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-    secrets::SecretStore,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::secrets::SecretStore;
 use serde_json::json;
 use std::time::Duration;
 

@@ -1,10 +1,11 @@
 use super::WorkspaceQuery;
-use crate::{app_state::AppState, db::channels, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Query, State},
 };
 use opendesk_channels::whatsapp::{self, WEBHOOK_NAMESPACE};
+use opendesk_storage::repos::channels;
 use serde::Serialize;
 use std::sync::Arc;
 

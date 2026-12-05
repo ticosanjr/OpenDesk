@@ -6,11 +6,11 @@ mod tests;
 
 use crate::{
     app_state::AppState,
-    db,
     error::AppResult,
-    events::OpenDeskWsEvent,
     recipes::{engine, parser, store},
 };
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos as db;
 use std::{
     collections::HashMap,
     path::PathBuf,

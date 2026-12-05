@@ -1,13 +1,13 @@
 use crate::{
     app_state::AppState,
-    db::workspaces,
     error::{AppError, AppResult},
-    workspace_sync,
 };
 use axum::{
     Json,
     extract::{Path, State},
 };
+use opendesk_enterprise::cluster::sync as workspace_sync;
+use opendesk_storage::repos::workspaces;
 use serde::Deserialize;
 use serde_json::json;
 use std::{path::PathBuf, sync::Arc};

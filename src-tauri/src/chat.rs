@@ -1,15 +1,15 @@
 use crate::{
     app_state::AppState,
-    db::{
-        budget,
-        chat::{self, ChatMessage, ChatThread},
-        chat_turns::{self, CreateChatTurnInput},
-        runs::{self, CreateChatRunInput},
-        settings, workspaces,
-    },
     error::{AppError, AppResult},
 };
 use chrono::Utc;
+use opendesk_storage::repos::{
+    budget,
+    chat::{self, ChatMessage, ChatThread},
+    chat_turns::{self, CreateChatTurnInput},
+    runs::{self, CreateChatRunInput},
+    settings, workspaces,
+};
 use serde::Serialize;
 use serde_json::Value;
 use std::time::{Duration, Instant};
@@ -137,12 +137,12 @@ pub async fn send_message_with_metadata(
     .await?;
     state
         .events
-        .publish(crate::events::OpenDeskWsEvent::ChatUpdated {
+        .publish(opendesk_storage::events::OpenDeskWsEvent::ChatUpdated {
             thread_id: thread.id.clone(),
             workspace_id: thread.workspace_id.clone(),
         });
 
-    let templates = crate::dsh_router::prompt_templates::PromptTemplates::load(
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
         &state.db,
         Some(&thread.workspace_id),
     )
@@ -155,18 +155,19 @@ pub async fn send_message_with_metadata(
     let personal_context = if personal_body.is_empty() {
         String::new()
     } else {
-        crate::dsh_router::prompt_templates::render(
+        opendesk_engine::dsh_router::prompt_templates::render(
             &templates.personal_block,
             &[("personal_context", &personal_body)],
         )
     };
-    let memory_policy = crate::dsh_router::prompt_templates::render(&templates.memory_policy, &[]);
+    let memory_policy =
+        opendesk_engine::dsh_router::prompt_templates::render(&templates.memory_policy, &[]);
     let mut parts = Vec::new();
     if !personal_context.trim().is_empty() {
         parts.push(personal_context.trim().to_string());
     }
     if !memory_bodies.structured.trim().is_empty() {
-        parts.push(crate::dsh_router::prompt_templates::render(
+        parts.push(opendesk_engine::dsh_router::prompt_templates::render(
             &templates.structured_memory_block,
             &[("structured_memory", memory_bodies.structured.trim())],
         ));
@@ -177,9 +178,7 @@ pub async fn send_message_with_metadata(
     if !memory_policy.trim().is_empty() {
         parts.push(memory_policy);
     }
-    parts.push(crate::dsh_router::context_packer::untrusted_block(
-        "chat", content,
-    ));
+    parts.push(opendesk_engine::dsh_router::context_packer::untrusted_block("chat", content));
     let prompt_text = parts.join("\n\n");
 
     let since_ms = now_ms();
@@ -294,7 +293,9 @@ pub async fn send_message_with_metadata(
         .map(str::to_string);
     let (has_tool, writes) = turn_value
         .as_ref()
-        .map(|value| crate::opencode_client::session_runner::chat_turn_signals(value, since_ms))
+        .map(|value| {
+            opendesk_engine::opencode_client::session_runner::chat_turn_signals(value, since_ms)
+        })
         .unwrap_or((false, Vec::new()));
     let diffs = if let (Some(value), Some(message_id)) = (&turn_value, prompt_message_id.as_deref())
     {
@@ -354,7 +355,7 @@ pub async fn send_message_with_metadata(
             if let Some(turn) = &turn {
                 let _ = chat_turns::set_run(&state.db, &turn.id, &id).await;
             }
-            crate::queue_scheduler::run_execution::record_chat_artifacts(
+            opendesk_engine::queue_scheduler::run_execution::record_chat_artifacts(
                 &state.db,
                 &state.events,
                 &thread.workspace_id,
@@ -371,7 +372,7 @@ pub async fn send_message_with_metadata(
     }
 
     let attachments = match run_id.as_deref() {
-        Some(id) => crate::db::artifacts::list_by_run(&state.db, id, 100)
+        Some(id) => opendesk_storage::repos::artifacts::list_by_run(&state.db, id, 100)
             .await
             .unwrap_or_default()
             .into_iter()
@@ -408,7 +409,7 @@ pub async fn send_message_with_metadata(
     .await?;
     state
         .events
-        .publish(crate::events::OpenDeskWsEvent::ChatUpdated {
+        .publish(opendesk_storage::events::OpenDeskWsEvent::ChatUpdated {
             thread_id: thread.id.clone(),
             workspace_id: thread.workspace_id.clone(),
         });
@@ -450,7 +451,7 @@ pub async fn send_message_with_metadata(
 /// the desktop chat share one vocabulary so the agent always knows where it is
 /// and how to send a workspace file back to the user.
 pub fn channel_context_with(
-    templates: &crate::dsh_router::prompt_templates::PromptTemplates,
+    templates: &opendesk_engine::dsh_router::prompt_templates::PromptTemplates,
     source: &str,
     workspace_id: &str,
     thread_id: &str,
@@ -463,7 +464,7 @@ pub fn channel_context_with(
     } else {
         String::new()
     };
-    crate::dsh_router::prompt_templates::render(
+    opendesk_engine::dsh_router::prompt_templates::render(
         &templates.chat_channel,
         &[
             ("source", source),

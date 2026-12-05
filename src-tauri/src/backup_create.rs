@@ -1,9 +1,7 @@
-use crate::{
-    db::workspaces,
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
 use chrono::Utc;
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::workspaces;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::{collections::BTreeMap, fs::File, io::Write, path::PathBuf};

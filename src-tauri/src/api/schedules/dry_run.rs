@@ -1,12 +1,12 @@
-use crate::{
-    app_state::AppState, db::schedules, error::AppResult, integrations::smtp_mailer,
-    queue_scheduler::cron_engine, secrets::SecretStore,
-};
+use crate::{app_state::AppState, error::AppResult, integrations::smtp_mailer};
 use axum::{
     Json,
     extract::{Path, State},
 };
 use chrono::Utc;
+use opendesk_engine::queue_scheduler::cron_engine;
+use opendesk_storage::repos::schedules;
+use opendesk_storage::secrets::SecretStore;
 use std::sync::Arc;
 
 #[derive(Debug, serde::Serialize)]
@@ -21,7 +21,8 @@ pub async fn dry_run(
     Path(id): Path<String>,
 ) -> AppResult<Json<serde_json::Value>> {
     let schedule = schedules::get(&state.db, &id).await?;
-    let workspace = crate::db::workspaces::get(&state.db, &schedule.workspace_id).await?;
+    let workspace =
+        opendesk_storage::repos::workspaces::get(&state.db, &schedule.workspace_id).await?;
     let mut checks = Vec::new();
     let mut ok = true;
 

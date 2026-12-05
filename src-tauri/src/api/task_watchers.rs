@@ -1,14 +1,11 @@
-use crate::{
-    app_state::AppState,
-    db::{
-        task_watchers::{self, TaskWatcher},
-        tasks,
-    },
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, State},
+};
+use opendesk_storage::repos::{
+    task_watchers::{self, TaskWatcher},
+    tasks,
 };
 use serde::Deserialize;
 use std::sync::Arc;

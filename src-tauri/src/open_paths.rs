@@ -1,4 +1,5 @@
-use crate::{app_state::AppState, paths::AppPaths, shell_state::ShellState};
+use crate::{app_state::AppState, shell_state::ShellState};
+use opendesk_storage::paths::AppPaths;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -33,7 +34,7 @@ pub async fn open_workspace_path(app: tauri::AppHandle, path: String) -> Result<
 }
 
 async fn embedded_roots(state: &AppState) -> Result<Vec<String>, String> {
-    Ok(crate::db::workspaces::list(&state.db)
+    Ok(opendesk_storage::repos::workspaces::list(&state.db)
         .await
         .map_err(|error| format!("workspaces: {error}"))?
         .into_iter()

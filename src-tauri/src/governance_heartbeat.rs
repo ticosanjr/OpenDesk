@@ -1,8 +1,5 @@
-use crate::{
-    app_state::AppState,
-    db::tasks::{self, CreateTaskInput},
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
+use opendesk_storage::repos::tasks::{self, CreateTaskInput};
 use std::sync::Arc;
 
 use super::goals::active_goal_summary;

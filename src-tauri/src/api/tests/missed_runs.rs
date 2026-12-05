@@ -1,5 +1,5 @@
 use super::*;
-use crate::db::missed_runs;
+use opendesk_storage::repos::missed_runs;
 
 async fn schedule(ctx: &TestContext, id: &str) {
     sqlx::query(

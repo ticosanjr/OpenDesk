@@ -2,7 +2,6 @@
 
 use crate::{
     app_state::AppState,
-    db::{channel_bots, settings, workspaces},
     error::{AppError, AppResult},
     integrations::telegram,
 };
@@ -10,6 +9,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::repos::{channel_bots, settings, workspaces};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;

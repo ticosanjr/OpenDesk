@@ -1,13 +1,5 @@
 use crate::{
     app_state::AppState,
-    config_sync::{
-        agents::{self, AgentFile, AgentWriteInput},
-        commands::{self, CommandFile, CommandWriteInput},
-        jsonc_editor::{self, ConfigDocument},
-        paths::StudioPaths,
-        skills::{self, SkillFile, SkillWriteInput},
-    },
-    db::{settings, workspaces},
     error::{AppError, AppResult},
 };
 use axum::{
@@ -15,6 +7,14 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
 };
+use opendesk_engine::config_sync::{
+    agents::{self, AgentFile, AgentWriteInput},
+    commands::{self, CommandFile, CommandWriteInput},
+    jsonc_editor::{self, ConfigDocument},
+    paths::StudioPaths,
+    skills::{self, SkillFile, SkillWriteInput},
+};
+use opendesk_storage::repos::{settings, workspaces};
 use serde::Deserialize;
 use serde_json::Value;
 use std::path::PathBuf;

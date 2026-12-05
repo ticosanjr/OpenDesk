@@ -3,6 +3,7 @@ use super::folder::{
     FolderTriggerOptions, already_processed, file_fingerprint, release_failed_runs,
 };
 use super::*;
+use opendesk_storage::repos as db;
 
 #[tokio::test]
 async fn calendar_trigger_fires_once_per_event() {
@@ -267,10 +268,10 @@ flow:
     )
     .await
     .expect("enable");
-    crate::db::io_bus::create_inbound(
+    opendesk_storage::repos::io_bus::create_inbound(
         &ctx.state.db,
         &ctx.workspace_id,
-        crate::db::io_bus::InboundInput {
+        opendesk_storage::repos::io_bus::InboundInput {
             name: "Folder source".into(),
             source_type: "FOLDER_WATCH".into(),
             config: serde_json::json!({

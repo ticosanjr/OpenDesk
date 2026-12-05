@@ -4,12 +4,10 @@
 //! skill and case, uses OpenCode's stateless generate endpoint (no tools or
 //! session history) and returns text plus estimated usage.
 
-use crate::{
-    app_state::AppState,
-    opencode_client::rest_client::ModelRefDto,
-    skill_shadow::{ShadowExecutor, ShadowOutput},
-};
+use crate::app_state::AppState;
 use async_trait::async_trait;
+use opendesk_engine::opencode_client::rest_client::ModelRefDto;
+use opendesk_enterprise::eval::shadow::{ShadowExecutor, ShadowOutput};
 use std::sync::Arc;
 
 pub struct ShellShadowExecutor {
@@ -21,8 +19,8 @@ pub struct ShellShadowExecutor {
 impl ShadowExecutor for ShellShadowExecutor {
     async fn execute(
         &self,
-        skill: &crate::config_sync::skills::SkillFile,
-        case: &crate::skill_cases::SkillEvalCase,
+        skill: &opendesk_engine::config_sync::skills::SkillFile,
+        case: &opendesk_enterprise::eval::cases::SkillEvalCase,
     ) -> opendesk_engine::error::AppResult<ShadowOutput> {
         let client = self.state.daemon.client().await.ok_or_else(|| {
             opendesk_engine::error::AppError::Daemon("OpenCode daemon is not online".into())
@@ -40,7 +38,7 @@ impl ShadowExecutor for ShellShadowExecutor {
             .generate_text(&prompt, model)
             .await
             .map_err(|error| opendesk_engine::error::AppError::Daemon(format!("{error:#}")))?;
-        let usage = crate::token_estimate::estimate_usage(
+        let usage = opendesk_engine::token_estimate::estimate_usage(
             self.model.as_deref().unwrap_or("unknown/model"),
             &prompt,
             &output,

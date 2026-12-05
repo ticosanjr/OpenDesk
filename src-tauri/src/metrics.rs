@@ -386,9 +386,9 @@ mod tests {
         .await
         .expect("queue");
 
-        let thread = crate::db::chat::create_thread(
+        let thread = opendesk_storage::repos::chat::create_thread(
             &ctx.db,
-            crate::db::chat::CreateThreadInput {
+            opendesk_storage::repos::chat::CreateThreadInput {
                 workspace_id: ctx.workspace_id.clone(),
                 title: Some("Telegram".into()),
                 agent: "build".into(),

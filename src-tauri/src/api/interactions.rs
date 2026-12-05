@@ -1,18 +1,18 @@
 use crate::{
     app_state::AppState,
-    db::{
-        interactions::{self, CreateInteractionInput, TaskInteraction},
-        tasks,
-    },
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
-    hitl::HitlKind,
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
 use chrono::{Duration, Utc};
+use opendesk_domain::hitl::HitlKind;
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{
+    interactions::{self, CreateInteractionInput, TaskInteraction},
+    tasks,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;

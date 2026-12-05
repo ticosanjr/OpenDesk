@@ -5,10 +5,9 @@
 //! governance, starter packs and MCP bridges start exactly the same way. Tauri
 //! only adds window, tray, shortcuts and shutdown wiring on top.
 
-use crate::{
-    app_state::AppState, db::maintenance, governance, integrations, proposals, push, recipes,
-    starter_packs,
-};
+use crate::{app_state::AppState, governance, integrations, proposals, recipes, starter_packs};
+use opendesk_channels::webpush as push;
+use opendesk_storage::maintenance;
 use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy)]
@@ -48,7 +47,7 @@ pub async fn start(state: Arc<AppState>, options: StartOptions) -> anyhow::Resul
         {
             tracing::warn!(error = %error, "legacy channel bots were not seeded");
         }
-        let enabled_bots = crate::db::channel_bots::all_enabled(&state.db)
+        let enabled_bots = opendesk_storage::repos::channel_bots::all_enabled(&state.db)
             .await
             .unwrap_or_default();
         let has_signal_bot = enabled_bots.iter().any(|bot| bot.channel == "signal");

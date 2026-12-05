@@ -3,9 +3,9 @@
 use crate::{
     app_state::AppState,
     chat,
-    db::{chat as chat_db, settings},
     error::{AppError, AppResult},
 };
+use opendesk_storage::repos::{chat as chat_db, settings};
 use std::sync::Arc;
 
 pub async fn reply(

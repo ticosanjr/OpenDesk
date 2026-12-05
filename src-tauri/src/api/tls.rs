@@ -9,7 +9,6 @@
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    mtls,
 };
 use axum::Router;
 use hyper_util::{
@@ -17,6 +16,7 @@ use hyper_util::{
     server::conn::auto,
     service::TowerToHyperService,
 };
+use opendesk_enterprise::auth::mtls;
 use rustls::{
     ServerConfig,
     pki_types::{CertificateDer, PrivateKeyDer},

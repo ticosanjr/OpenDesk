@@ -265,7 +265,7 @@ async fn two_groups_get_isolated_threads_and_sessions() {
     .await;
     assert_eq!(status, StatusCode::OK);
 
-    let bot = crate::db::channel_bots::get_bot(&ctx.state.db, &bot_id)
+    let bot = opendesk_storage::repos::channel_bots::get_bot(&ctx.state.db, &bot_id)
         .await
         .expect("bot");
     let config = TelegramConfig {

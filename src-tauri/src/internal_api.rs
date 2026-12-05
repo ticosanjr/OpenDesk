@@ -5,8 +5,9 @@
 //! `OPENDESK_DATA_DIR`/`OPENDESK_CONFIG_DIR` (the MCP bridge receives them from
 //! the workspace configuration).
 
-use crate::{api_endpoint::ApiEndpoint, paths::AppPaths};
 use anyhow::{Context, Result, anyhow};
+use opendesk_engine::api_endpoint::ApiEndpoint;
+use opendesk_storage::paths::AppPaths;
 use reqwest::{Client, Method};
 use serde_json::Value;
 

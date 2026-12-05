@@ -1,5 +1,5 @@
 use super::*;
-use crate::config_sync::{
+use opendesk_engine::config_sync::{
     agents::{self, AgentWriteInput},
     content_installation::{ContentDraft, ContentInstallation},
     skills::{self, SkillExtraFile, SkillWriteInput},

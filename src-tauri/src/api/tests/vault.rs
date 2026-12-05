@@ -1,8 +1,8 @@
 use super::*;
-use crate::db::vault;
+use opendesk_storage::repos::vault;
 
-fn task_input() -> crate::db::tasks::CreateTaskInput {
-    crate::db::tasks::CreateTaskInput {
+fn task_input() -> opendesk_storage::repos::tasks::CreateTaskInput {
+    opendesk_storage::repos::tasks::CreateTaskInput {
         title: "Vault HITL".into(),
         description: "pede preenchimento".into(),
         execution_mode: None,
@@ -149,9 +149,10 @@ async fn vault_acl_replacement_and_request_fill_create_hitl() {
     .await;
     assert!(denied.is_err());
 
-    let task = crate::db::tasks::create(&ctx.state.db, &ctx.workspace_id, task_input())
-        .await
-        .expect("task");
+    let task =
+        opendesk_storage::repos::tasks::create(&ctx.state.db, &ctx.workspace_id, task_input())
+            .await
+            .expect("task");
     let (status, fill) = call(
         &ctx,
         Method::POST,

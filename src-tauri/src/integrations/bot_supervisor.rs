@@ -5,7 +5,6 @@
 
 use crate::{
     app_state::AppState,
-    db::{channel_bots, settings},
     error::{AppError, AppResult},
     integrations::{
         signal::{self as signal_bridge, SignalBridge},
@@ -16,6 +15,7 @@ use opendesk_channels::{
     signal::SignalConfig,
     telegram::{TelegramConfig, TelegramUpdate, delete_webhook, get_me, get_updates},
 };
+use opendesk_storage::repos::{channel_bots, settings};
 use serde_json::json;
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::{sync::Mutex, task::JoinHandle};

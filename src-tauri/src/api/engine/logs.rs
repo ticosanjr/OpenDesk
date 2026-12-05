@@ -1,5 +1,6 @@
-use crate::{app_state::AppState, db::workspaces, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{Json, extract::State};
+use opendesk_storage::repos::workspaces;
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::Arc};
 

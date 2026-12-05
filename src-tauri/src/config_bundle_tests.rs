@@ -1,7 +1,7 @@
 use super::export::sanitize;
 use super::*;
-use crate::db::memory;
 use crate::test_support;
+use opendesk_storage::repos::memory;
 use serde_json::json;
 
 #[test]

@@ -1,18 +1,18 @@
 use crate::{
     app_state::AppState,
-    db::{
-        budget,
-        router::{self, CreateRuleInput, RouterModels, RouterRule, UpdateRuleInput},
-        workspaces,
-    },
-    dsh_router::{self, RouterInput},
     error::{AppError, AppResult},
-    opencode_client::rest_client::ModelRefDto,
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
     http::StatusCode,
+};
+use opendesk_engine::dsh_router::{self, RouterInput};
+use opendesk_engine::opencode_client::rest_client::ModelRefDto;
+use opendesk_storage::repos::{
+    budget,
+    router::{self, CreateRuleInput, RouterModels, RouterRule, UpdateRuleInput},
+    workspaces,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -45,7 +45,7 @@ pub async fn get_config(
     let rules = router::list(&state.db, &workspace_id).await?;
     let budget = budget::status(&state.db).await?;
     let models = router::models(&state.db, &workspace_id).await?;
-    let router_model = crate::db::settings::get(&state.db, "router_model")
+    let router_model = opendesk_storage::repos::settings::get(&state.db, "router_model")
         .await?
         .and_then(|value| value.as_str().map(str::to_string));
     let cost_blend = cost_blend(&state.db).await?;
@@ -54,7 +54,7 @@ pub async fn get_config(
         policy,
         default_model: models.default_model,
         manual_model: models.manual_model,
-        default_harness: crate::adapters::default_harness(&state.db).await?,
+        default_harness: opendesk_engine::adapters::default_harness(&state.db).await?,
         router_model,
         cost_blend,
         rules,
@@ -113,7 +113,7 @@ pub async fn test_decision(
         body.description
     };
     let execution_mode = body.execution_mode.unwrap_or_else(|| "AUTO_DSH".into());
-    let default_harness = crate::adapters::default_harness(&state.db).await?;
+    let default_harness = opendesk_engine::adapters::default_harness(&state.db).await?;
     let decision = dsh_router::classify(&RouterInput {
         workspace_id: &workspace_id,
         workspace_root: std::path::Path::new(&workspace.root_path),
@@ -260,7 +260,7 @@ pub async fn set_router_model(
     let value = model
         .map(|model| serde_json::Value::String(model.to_string()))
         .unwrap_or(serde_json::Value::Null);
-    crate::db::settings::set(&state.db, "router_model", &value).await?;
+    opendesk_storage::repos::settings::set(&state.db, "router_model", &value).await?;
     Ok(Json(serde_json::json!({ "router_model": model })))
 }
 
@@ -287,7 +287,7 @@ pub async fn analyze(
 ) -> AppResult<Json<serde_json::Value>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, body.workspace_id.as_deref()).await?;
-    let workspace = crate::db::workspaces::get(&state.db, &workspace_id).await?;
+    let workspace = opendesk_storage::repos::workspaces::get(&state.db, &workspace_id).await?;
     let models = state
         .daemon
         .models(Some(&workspace.root_path))
@@ -322,7 +322,7 @@ pub async fn analyze(
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     let cheapest = rows.first().map(|row| row.model.clone());
-    let router_model = crate::db::settings::get(&state.db, "router_model")
+    let router_model = opendesk_storage::repos::settings::get(&state.db, "router_model")
         .await?
         .and_then(|value| value.as_str().map(str::to_string));
     let recommendation = match rows.first().zip(rows.last()) {
@@ -393,7 +393,7 @@ mod tests {
 }
 
 async fn cost_blend(pool: &sqlx::SqlitePool) -> AppResult<f64> {
-    let value = crate::db::settings::get(pool, "router_cost_blend")
+    let value = opendesk_storage::repos::settings::get(pool, "router_cost_blend")
         .await?
         .and_then(|value| value.as_f64())
         .unwrap_or(0.7);
@@ -414,7 +414,7 @@ pub async fn set_blend(
             "blend precisa estar entre 0 e 1".into(),
         ));
     }
-    crate::db::settings::set(
+    opendesk_storage::repos::settings::set(
         &state.db,
         "router_cost_blend",
         &serde_json::json!(body.blend),

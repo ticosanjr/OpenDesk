@@ -1,16 +1,16 @@
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    opencode_client::rest_client::ModelRefDto,
 };
 use axum::{Json, extract::State};
+use opendesk_engine::opencode_client::rest_client::ModelRefDto;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub async fn model_health(State(state): State<Arc<AppState>>) -> AppResult<Json<Value>> {
-    let entries = crate::db::model_health::list(&state.db, 24).await?;
+    let entries = opendesk_storage::repos::model_health::list(&state.db, 24).await?;
     Ok(Json(serde_json::json!({ "models": entries })))
 }
 
@@ -27,9 +27,10 @@ pub async fn clear_model_health(
     Json(body): Json<ClearModelHealthBody>,
 ) -> AppResult<Json<Value>> {
     if let (Some(provider_id), Some(model_id)) = (body.provider_id, body.model_id) {
-        crate::db::model_health::clear_model(&state.db, &provider_id, &model_id).await?;
+        opendesk_storage::repos::model_health::clear_model(&state.db, &provider_id, &model_id)
+            .await?;
     } else {
-        crate::db::model_health::clear(&state.db).await?;
+        opendesk_storage::repos::model_health::clear(&state.db).await?;
     }
     model_health(State(state)).await
 }
@@ -63,11 +64,14 @@ pub async fn test_model(
     let model_label = format!("{}/{}", model.provider_id, model.id);
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, body.workspace_id.as_deref()).await?;
-    let templates =
-        crate::dsh_router::prompt_templates::PromptTemplates::load(&state.db, Some(&workspace_id))
-            .await
-            .unwrap_or_default();
-    let model_test_prompt = crate::dsh_router::prompt_templates::render(&templates.model_test, &[]);
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
+        &state.db,
+        Some(&workspace_id),
+    )
+    .await
+    .unwrap_or_default();
+    let model_test_prompt =
+        opendesk_engine::dsh_router::prompt_templates::render(&templates.model_test, &[]);
     let Some(client) = state.daemon.client().await else {
         return Ok(Json(ModelTestResult {
             ok: false,
@@ -108,8 +112,13 @@ pub async fn test_model(
             let message = format!("{error:#}");
             let code = classify_model_error(&message);
             if matches!(code, "provider_quota" | "rate_limited") {
-                let _ = crate::db::model_health::record_cooldown(&state.db, &model_label, code, 60)
-                    .await;
+                let _ = opendesk_storage::repos::model_health::record_cooldown(
+                    &state.db,
+                    &model_label,
+                    code,
+                    60,
+                )
+                .await;
             }
             failure(code, message)
         }

@@ -3,9 +3,9 @@
 //! mobile entry point keeps its crate-root path.
 
 use crate::app_state::AppState;
-use crate::daemon_probe::ProbeOutcome;
-use crate::paths::AppPaths;
-use crate::server_lock::ServerLock;
+use opendesk_engine::daemon_probe::ProbeOutcome;
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::server_lock::ServerLock;
 use std::sync::{Arc, OnceLock};
 #[cfg(feature = "desktop")]
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
@@ -51,7 +51,7 @@ pub(crate) fn install_shutdown_handlers(app: AppHandle, state: Arc<AppState>) {
             state.signal.stop().await;
             state.telegram.stop().await;
             state.daemon.shutdown().await;
-            crate::virtual_display::reap_all();
+            opendesk_enterprise::computer::virtual_display::reap_all();
             app.exit(0);
         });
     }
@@ -68,7 +68,7 @@ pub(crate) fn install_shutdown_handlers(app: AppHandle, state: Arc<AppState>) {
             state.signal.stop().await;
             state.telegram.stop().await;
             state.daemon.shutdown().await;
-            crate::virtual_display::reap_all();
+            opendesk_enterprise::computer::virtual_display::reap_all();
             app.exit(0);
         });
     }
@@ -161,7 +161,9 @@ pub fn run_headless() {
 
         // Never start a second backend on the same data directory. A healthy
         // peer wins; an unhealthy peer leaves a stale lock that gets replaced.
-        if let ProbeOutcome::Remote(endpoint) = crate::daemon_probe::probe_outcome(&paths).await {
+        if let ProbeOutcome::Remote(endpoint) =
+            opendesk_engine::daemon_probe::probe_outcome(&paths).await
+        {
             println!(
                 "OpenDesk already running on http://{}:{}; not starting another daemon",
                 endpoint.host, endpoint.port
@@ -208,7 +210,7 @@ pub fn run_headless() {
         state.write_buffer.shutdown().await;
         state.queue.shutdown().await;
         state.daemon.shutdown().await;
-        crate::virtual_display::reap_all();
+        opendesk_enterprise::computer::virtual_display::reap_all();
     });
 }
 

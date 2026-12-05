@@ -1,15 +1,15 @@
 use crate::{
     app_state::AppState,
-    db::{
-        deliveries,
-        integrations::{self, SmtpSettingsInput},
-    },
     error::{AppError, AppResult},
     integrations::{smtp_mailer, telegram},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
+};
+use opendesk_storage::repos::{
+    deliveries,
+    integrations::{self, SmtpSettingsInput},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -326,7 +326,7 @@ pub async fn send_thread_reply(
     Json(body): Json<SendThreadBody>,
 ) -> AppResult<Json<serde_json::Value>> {
     let workspace_id = crate::api::tasks::resolve_workspace_id(&state, None).await?;
-    let secrets = crate::secrets::SecretStore::new(&state.paths);
+    let secrets = opendesk_storage::secrets::SecretStore::new(&state.paths);
     let config = smtp_mailer::load_config(&state.db, &secrets, &workspace_id)
         .await?
         .ok_or_else(|| AppError::BadRequest("SMTP não está configurado".into()))?;

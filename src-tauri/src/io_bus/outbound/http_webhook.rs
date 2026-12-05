@@ -2,10 +2,10 @@
 //! idempotency key and SSRF protection.
 
 use crate::{
-    db::io_bus::OutboundSink,
     error::{AppError, AppResult},
     io_bus::{IoContext, RunOutput, config_value, outbound::artifact_paths, ssrf::validate_target},
 };
+use opendesk_storage::repos::io_bus::OutboundSink;
 use reqwest::{Method, StatusCode, redirect::Policy};
 use serde::Deserialize;
 use std::{collections::BTreeMap, time::Duration};
@@ -84,7 +84,7 @@ pub async fn run(
             .map(str::trim)
             .filter(|value| !value.is_empty())
         {
-            let secret = crate::db::vault::resolve_for_edge(
+            let secret = opendesk_storage::repos::vault::resolve_for_edge(
                 &ctx.pool,
                 reference,
                 "sink",
@@ -163,7 +163,7 @@ async fn resolve_vault_templates(
         };
         let end = start + relative_end;
         let entry = output[start + 8..end].trim().to_string();
-        let secret = crate::db::vault::resolve_for_edge(
+        let secret = opendesk_storage::repos::vault::resolve_for_edge(
             &ctx.pool,
             &entry,
             "sink",

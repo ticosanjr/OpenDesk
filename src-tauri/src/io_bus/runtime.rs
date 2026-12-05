@@ -1,4 +1,5 @@
-use crate::{app_state::AppState, db::io_bus, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
+use opendesk_storage::repos::io_bus;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},

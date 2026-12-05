@@ -1,11 +1,11 @@
 use crate::{
     app_state::AppState,
-    db::io_bus::{self, InboundSource},
     error::{AppError, AppResult},
     io_bus::{NormalizedTaskEvent, WEBHOOK_SECRET_NAMESPACE, source_config},
 };
 use axum::http::HeaderMap;
 use hmac::{Hmac, KeyInit, Mac};
+use opendesk_storage::repos::io_bus::{self, InboundSource};
 use serde::Deserialize;
 use serde_json_path::JsonPath;
 use sha2::Sha256;
@@ -171,14 +171,14 @@ async fn resolve_webhook_secret(
     source: &InboundSource,
     reference: &str,
 ) -> AppResult<String> {
-    let secret = match crate::db::vault::resolve_for_edge(
+    let secret = match opendesk_storage::repos::vault::resolve_for_edge(
         &state.db, reference, "sink", &source.id, None, None, false,
     )
     .await
     {
         Ok(secret) => secret,
         Err(opendesk_storage::error::AppError::NotFound(_)) => {
-            crate::secrets::SecretStore::new(&state.paths)
+            opendesk_storage::secrets::SecretStore::new(&state.paths)
                 .get(WEBHOOK_SECRET_NAMESPACE, reference)?
                 .ok_or_else(|| AppError::BadRequest("segredo do webhook ausente".into()))?
         }

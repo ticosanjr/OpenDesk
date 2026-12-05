@@ -15,8 +15,8 @@
 //! surface (`run_stdio`, `handle_http_with`) and fans out to them.
 
 use crate::internal_api::{call, client, endpoint};
-use crate::mcp_server;
 use anyhow::{Context, Result, anyhow};
+use opendesk_mcp::server as mcp_server;
 use reqwest::Method;
 use serde_json::{Value, json};
 
@@ -184,8 +184,8 @@ pub async fn handle_http_with(
     default_agent: &str,
     phase: &str,
     role: &str,
-    policy: Option<&crate::mcp_rbac::ToolPolicy>,
-    pool: Option<&crate::mcp_pool::McpPool>,
+    policy: Option<&opendesk_mcp::rbac::ToolPolicy>,
+    pool: Option<&opendesk_mcp::pool::McpPool>,
     workspace_root: Option<&std::path::Path>,
     request: Value,
 ) -> Value {
@@ -250,7 +250,7 @@ pub async fn handle_http_with(
                 }
                 Some(name) => {
                     if let (Some(pool), Some(root)) = (pool, workspace_root)
-                        && crate::mcp_pool::split_namespaced(&name).is_some()
+                        && opendesk_mcp::pool::split_namespaced(&name).is_some()
                     {
                         return match pool.call(workspace_id, root, &name, arguments).await {
                             Ok(value) => json!({

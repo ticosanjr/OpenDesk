@@ -1,9 +1,7 @@
-use crate::{
-    db::{models::CreateWorkspaceInput, workspaces},
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
 use chrono::Utc;
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::{models::CreateWorkspaceInput, workspaces};
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::{

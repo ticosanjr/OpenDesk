@@ -1,11 +1,12 @@
 //! Dry validation for recipe YAML, including Vault references.
 
 use super::RecipeQuery;
-use crate::{app_state::AppState, db::vault, error::AppResult, recipes::parser};
+use crate::{app_state::AppState, error::AppResult, recipes::parser};
 use axum::{
     Json,
     extract::{Query, State},
 };
+use opendesk_storage::repos::vault;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::SqlitePool;

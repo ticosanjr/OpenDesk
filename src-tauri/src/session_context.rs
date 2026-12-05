@@ -5,7 +5,8 @@
 //! compact packet from the task's plan, recent decisions, artifacts/diffs,
 //! memory and budget, persists it, and injects it into the next prompt.
 
-use crate::{db, error::AppResult};
+use crate::error::AppResult;
+use opendesk_storage::repos as db;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 

@@ -1,8 +1,5 @@
-use crate::{
-    db::{channels, io_bus, router},
-    error::AppResult,
-    learning,
-};
+use crate::{error::AppResult, learning};
+use opendesk_storage::repos::{channels, io_bus, router};
 use serde_json::Value;
 use sqlx::SqlitePool;
 
@@ -125,7 +122,12 @@ pub(super) async fn import_router(
     };
     router::set_models(pool, workspace_id, &models).await?;
     if let Some(rule) = value.get("router_model").and_then(Value::as_str) {
-        crate::db::settings::set(pool, "router_model", &Value::String(rule.to_string())).await?;
+        opendesk_storage::repos::settings::set(
+            pool,
+            "router_model",
+            &Value::String(rule.to_string()),
+        )
+        .await?;
     }
     if let Some(rules) = value.get("rules").and_then(Value::as_array) {
         let existing = router::list(pool, workspace_id).await?;

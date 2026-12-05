@@ -1,9 +1,9 @@
 use crate::{
     app_state::AppState,
-    db,
     error::AppResult,
     recipes::{engine, parser, store},
 };
+use opendesk_storage::repos as db;
 use std::sync::Arc;
 
 pub(super) async fn scan_calendar_triggers(state: &Arc<AppState>) -> AppResult<()> {

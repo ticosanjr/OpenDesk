@@ -2,10 +2,8 @@
 //! transcription. Every child process is killed on drop and bounded by a 60s
 //! timeout; nothing is executed through a shell.
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::paths::AppPaths;
 use std::{path::Path, process::Stdio, time::Duration};
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;

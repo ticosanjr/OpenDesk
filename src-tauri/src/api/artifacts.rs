@@ -1,9 +1,5 @@
 use crate::{
     app_state::AppState,
-    db::{
-        artifacts::{self, ArtifactProvenance},
-        workspaces,
-    },
     error::{AppError, AppResult},
 };
 use axum::{
@@ -12,6 +8,10 @@ use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, header},
     response::Response,
+};
+use opendesk_storage::repos::{
+    artifacts::{self, ArtifactProvenance},
+    workspaces,
 };
 use serde::Deserialize;
 use std::path::{Path as FsPath, PathBuf};
@@ -134,7 +134,7 @@ pub async fn artifact_content(
         content,
         truncated,
         binary,
-        mime: crate::media::mime_for_path(&file).to_string(),
+        mime: opendesk_engine::media::mime_for_path(&file).to_string(),
         size: bytes.len() as u64,
     }))
 }
@@ -266,7 +266,7 @@ pub async fn artifact_raw(
     let mut builder = Response::builder()
         .header(
             header::CONTENT_TYPE,
-            crate::media::content_type_for_path(&file),
+            opendesk_engine::media::content_type_for_path(&file),
         )
         .header(
             header::CONTENT_DISPOSITION,

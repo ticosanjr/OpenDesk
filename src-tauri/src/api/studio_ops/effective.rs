@@ -33,7 +33,7 @@ pub async fn effective(
         Some(id) => id.clone(),
         None => crate::api::tasks::resolve_workspace_id(&state, None).await?,
     };
-    let workspace = crate::db::workspaces::get(&state.db, &workspace_id).await?;
+    let workspace = opendesk_storage::repos::workspaces::get(&state.db, &workspace_id).await?;
     let global = StudioPaths::new(None);
     let workspace_root = PathBuf::from(&workspace.root_path);
 

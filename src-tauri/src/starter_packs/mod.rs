@@ -13,6 +13,8 @@ use include_dir::{Dir, include_dir};
 use bundle::{collect_dir, file_name, safe_relative, sha256};
 
 #[cfg(test)]
+use opendesk_storage::repos::{schedules, workspaces};
+#[cfg(test)]
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -20,10 +22,7 @@ use std::{
 };
 
 #[cfg(test)]
-use crate::{
-    app_state::AppState,
-    db::{schedules, workspaces},
-};
+use crate::app_state::AppState;
 
 #[cfg(test)]
 use bundle::{catalog, load_manifest};

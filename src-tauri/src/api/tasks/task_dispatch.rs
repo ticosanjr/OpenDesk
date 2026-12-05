@@ -1,9 +1,11 @@
 use crate::{
     app_state::AppState,
-    db::{self, budget, queue::EnqueueInput, router as router_db, tasks, workspaces},
-    dsh_router::{self, PackContext, RouterInput},
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
+};
+use opendesk_engine::dsh_router::{self, PackContext, RouterInput};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{
+    self as db, budget, queue::EnqueueInput, router as router_db, tasks, workspaces,
 };
 use std::sync::Arc;
 
@@ -72,7 +74,7 @@ pub(crate) async fn dispatch_task_with_session(
     }))
 }
 
-pub(super) fn model_key(model: &crate::opencode_client::rest_client::ModelDto) -> String {
+pub(super) fn model_key(model: &opendesk_engine::opencode_client::rest_client::ModelDto) -> String {
     let provider = model.provider_id.clone().unwrap_or_default();
     let id = model.model_id.clone().unwrap_or_else(|| model.id.clone());
     format!("{provider}/{id}")
@@ -132,7 +134,7 @@ pub(crate) async fn plan_decision(
     let router_models = router_db::models(&state.db, &task.workspace_id)
         .await
         .unwrap_or_default();
-    let default_harness = crate::adapters::default_harness(&state.db).await?;
+    let default_harness = opendesk_engine::adapters::default_harness(&state.db).await?;
     let input = RouterInput {
         workspace_id: &task.workspace_id,
         workspace_root: std::path::Path::new(&workspace.root_path),
@@ -178,7 +180,8 @@ pub(crate) async fn plan_decision(
 }
 
 fn opendesk_agent_available(workspace_root: &std::path::Path) -> bool {
-    let paths = crate::config_sync::paths::StudioPaths::new(Some(workspace_root.to_path_buf()));
+    let paths =
+        opendesk_engine::config_sync::paths::StudioPaths::new(Some(workspace_root.to_path_buf()));
     ["workspace", "global"].iter().any(|scope| {
         paths
             .agents_dir(scope)
@@ -208,18 +211,18 @@ pub(super) async fn enqueue_decision(
     workspace: &workspaces::Workspace,
     decision: &dsh_router::RouterDecision,
     approved_plan: Option<&str>,
-) -> AppResult<crate::db::queue::QueueJob> {
+) -> AppResult<opendesk_storage::repos::queue::QueueJob> {
     enqueue_decision_with_session(state, task, workspace, decision, approved_plan, None, None).await
 }
 
 fn append_instruction(
     prompt: String,
     extra: Option<&str>,
-    templates: &crate::dsh_router::prompt_templates::PromptTemplates,
+    templates: &opendesk_engine::dsh_router::prompt_templates::PromptTemplates,
 ) -> String {
     match extra.map(str::trim).filter(|value| !value.is_empty()) {
         Some(extra) => {
-            let block = crate::dsh_router::prompt_templates::render(
+            let block = opendesk_engine::dsh_router::prompt_templates::render(
                 &templates.execution_instruction,
                 &[("instruction", extra)],
             );
@@ -237,7 +240,7 @@ pub(crate) async fn enqueue_decision_with_session(
     approved_plan: Option<&str>,
     session_id: Option<&str>,
     extra_instruction: Option<&str>,
-) -> AppResult<crate::db::queue::QueueJob> {
+) -> AppResult<opendesk_storage::repos::queue::QueueJob> {
     std::fs::create_dir_all(&decision.output_directory).map_err(|error| {
         AppError::Internal(format!("could not create output directory: {error}"))
     })?;
@@ -246,7 +249,7 @@ pub(crate) async fn enqueue_decision_with_session(
     let tags = task.tags();
     let care = task.care_level.as_str();
     let selected_agent = decision.selected_agent.clone();
-    let needs_browser = crate::browse::ensure_for_task(
+    let needs_browser = opendesk_engine::browse::ensure_for_task(
         &state.db,
         &state.paths,
         &task.workspace_id,
@@ -256,8 +259,8 @@ pub(crate) async fn enqueue_decision_with_session(
     )
     .await?;
     let personal_context =
-        crate::personal_context::render_body(&state.db, &task.workspace_id).await?;
-    let memory_context = crate::db::memory::render_context_for(
+        opendesk_engine::personal_context::render_body(&state.db, &task.workspace_id).await?;
+    let memory_context = opendesk_storage::repos::memory::render_context_for(
         &state.db,
         &task.workspace_id,
         &selected_agent,
@@ -276,7 +279,7 @@ pub(crate) async fn enqueue_decision_with_session(
         session_packet.push_str("\n\n");
         session_packet.push_str(&summary);
     }
-    let templates = crate::dsh_router::prompt_templates::PromptTemplates::load(
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
         &state.db,
         Some(&task.workspace_id),
     )
@@ -350,7 +353,7 @@ mod tests {
         let prompt = append_instruction(
             "base".into(),
             Some("  /resumir foco  "),
-            &crate::dsh_router::prompt_templates::PromptTemplates::default(),
+            &opendesk_engine::dsh_router::prompt_templates::PromptTemplates::default(),
         );
         assert!(prompt.starts_with("base"));
         assert!(prompt.contains("## Instruções desta execução"));
@@ -359,7 +362,7 @@ mod tests {
             append_instruction(
                 "base".into(),
                 Some("   "),
-                &crate::dsh_router::prompt_templates::PromptTemplates::default()
+                &opendesk_engine::dsh_router::prompt_templates::PromptTemplates::default()
             ),
             "base"
         );
@@ -367,7 +370,7 @@ mod tests {
             append_instruction(
                 "base".into(),
                 None,
-                &crate::dsh_router::prompt_templates::PromptTemplates::default()
+                &opendesk_engine::dsh_router::prompt_templates::PromptTemplates::default()
             ),
             "base"
         );

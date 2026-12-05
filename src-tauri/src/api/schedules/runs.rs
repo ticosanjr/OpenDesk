@@ -1,13 +1,10 @@
-use crate::{
-    app_state::AppState,
-    db::runs::{self, TaskRun},
-    db::schedules,
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, State},
 };
+use opendesk_storage::repos::runs::{self, TaskRun};
+use opendesk_storage::repos::schedules;
 use std::sync::Arc;
 
 pub async fn schedule_runs(

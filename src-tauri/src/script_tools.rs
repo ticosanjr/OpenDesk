@@ -4,12 +4,10 @@
 //! validated JSON input on stdin, resolved secret refs in the environment and a
 //! hard timeout that kills the whole process group.
 
-use crate::{
-    db::{script_tools as repo, script_tools::ScriptTool, workspaces},
-    error::{AppError, AppResult},
-    paths::AppPaths,
-    secrets::SecretStore,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::{script_tools as repo, script_tools::ScriptTool, workspaces};
+use opendesk_storage::secrets::SecretStore;
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::SqlitePool;

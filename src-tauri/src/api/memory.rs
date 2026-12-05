@@ -4,7 +4,6 @@ use crate::{
     },
     app_state::AppState,
     config_bundle,
-    db::memory::{self, CreateNoteInput, MemoryAcl, MemoryNamespace, MemoryNote, UpdateNoteInput},
     error::{AppError, AppResult},
 };
 use axum::{
@@ -13,6 +12,9 @@ use axum::{
     http::StatusCode,
 };
 use opendesk_domain::MemoryUsageScope;
+use opendesk_storage::repos::memory::{
+    self, CreateNoteInput, MemoryAcl, MemoryNamespace, MemoryNote, UpdateNoteInput,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::str::FromStr;

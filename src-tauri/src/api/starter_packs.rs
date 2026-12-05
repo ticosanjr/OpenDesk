@@ -1,13 +1,13 @@
 use crate::{
     api::bundles::{BundleImportBody, envelope, validate_envelope},
     app_state::AppState,
-    db::workspaces,
     error::{AppError, AppResult},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::repos::workspaces;
 use serde::Deserialize;
 use std::sync::Arc;
 

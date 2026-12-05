@@ -1,10 +1,10 @@
 use crate::{
     app_state::AppState,
-    db::schedules::{self, Schedule},
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
 };
 use chrono::Utc;
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::schedules::{self, Schedule};
 use std::sync::Arc;
 
 /// Execute a routine because an inbound source fired.
@@ -12,7 +12,7 @@ pub(crate) async fn execute_schedule_from_source(
     state: &Arc<AppState>,
     schedule: &Schedule,
     event: &crate::io_bus::NormalizedTaskEvent,
-) -> AppResult<Option<crate::db::tasks::Task>> {
+) -> AppResult<Option<opendesk_storage::repos::tasks::Task>> {
     if schedule.target_kind == "RECIPE" {
         let recipe_id = schedule
             .recipe_id
@@ -53,7 +53,9 @@ pub(crate) async fn execute_schedule_from_source(
             }
         };
         if let Some(task_id) = run.task_id {
-            return Ok(Some(crate::db::tasks::get(&state.db, &task_id).await?));
+            return Ok(Some(
+                opendesk_storage::repos::tasks::get(&state.db, &task_id).await?,
+            ));
         }
         return Ok(None);
     }

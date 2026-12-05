@@ -1,18 +1,18 @@
 use crate::{
     app_state::AppState,
-    db::{
-        queue::EnqueueInput,
-        runs,
-        task_messages::{self, CreateTaskMessageInput},
-        tasks, workspaces,
-    },
-    dsh_router::{self, PackContext},
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
 };
 use axum::{
     Json,
     extract::{Path, State},
+};
+use opendesk_engine::dsh_router::{self, PackContext};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{
+    queue::EnqueueInput,
+    runs,
+    task_messages::{self, CreateTaskMessageInput},
+    tasks, workspaces,
 };
 use std::sync::Arc;
 
@@ -82,7 +82,7 @@ pub async fn post_task_message(
 ",
         );
     let tags = task.tags();
-    let needs_browser = crate::browse::ensure_for_task(
+    let needs_browser = opendesk_engine::browse::ensure_for_task(
         &state.db,
         &state.paths,
         &task.workspace_id,
@@ -92,8 +92,8 @@ pub async fn post_task_message(
     )
     .await?;
     let personal_context =
-        crate::personal_context::render_body(&state.db, &task.workspace_id).await?;
-    let memory_context = crate::db::memory::render_context_for(
+        opendesk_engine::personal_context::render_body(&state.db, &task.workspace_id).await?;
+    let memory_context = opendesk_storage::repos::memory::render_context_for(
         &state.db,
         &task.workspace_id,
         &decision.selected_agent,
@@ -106,7 +106,7 @@ pub async fn post_task_message(
     let session_packet = crate::session_context::render_and_persist(&state.db, &task.id)
         .await
         .unwrap_or_default();
-    let templates = crate::dsh_router::prompt_templates::PromptTemplates::load(
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
         &state.db,
         Some(&task.workspace_id),
     )
@@ -135,8 +135,8 @@ pub async fn post_task_message(
         &templates,
     );
     let conversation =
-        crate::dsh_router::context_packer::untrusted_block("follow-up", &conversation);
-    let follow_up = crate::dsh_router::prompt_templates::render(
+        opendesk_engine::dsh_router::context_packer::untrusted_block("follow-up", &conversation);
+    let follow_up = opendesk_engine::dsh_router::prompt_templates::render(
         &templates.follow_up,
         &[("conversation", &conversation)],
     );

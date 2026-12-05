@@ -4,10 +4,8 @@
 //! logged. Imported entries keep the original URIs as allowed domains and start
 //! with HITL enabled; the operator must add ACLs before injection.
 
-use crate::{
-    db::vault::{self, VaultEntryInput, VaultEntryMetadata},
-    error::{AppError, AppResult},
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::repos::vault::{self, VaultEntryInput, VaultEntryMetadata};
 use serde_json::Value;
 use sqlx::SqlitePool;
 use std::{process::Stdio, time::Duration};

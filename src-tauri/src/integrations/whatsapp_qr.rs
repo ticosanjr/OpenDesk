@@ -1,10 +1,11 @@
 //! WhatsApp Web personal bridge host wiring.
 
-use crate::{app_state::AppState, db::settings, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
 use opendesk_channels::whatsapp::{
     QrEvent, WhatsAppQrBridge as InnerBridge, WhatsAppQrConfig, WhatsAppQrEventHandler,
     load_qr_config, qr_allowed,
 };
+use opendesk_storage::repos::settings;
 use serde_json::{Value, json};
 use std::{future::Future, pin::Pin, sync::Arc};
 

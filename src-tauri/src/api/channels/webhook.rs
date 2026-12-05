@@ -1,13 +1,7 @@
 use super::{MAX_TEXT, WhatsAppConfig};
 use crate::{
     app_state::AppState,
-    db::workspaces,
-    db::{
-        channels, tasks,
-        tickets::{self, CreateTicketInput},
-    },
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
 };
 use axum::{
     Json,
@@ -18,6 +12,12 @@ use axum::{
 };
 use opendesk_channels::whatsapp::{
     self, WEBHOOK_HEADER, WEBHOOK_NAMESPACE, WHATSAPP_SECRET_NAMESPACE,
+};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::workspaces;
+use opendesk_storage::repos::{
+    channels, tasks,
+    tickets::{self, CreateTicketInput},
 };
 use rand::RngCore;
 use serde::Deserialize;

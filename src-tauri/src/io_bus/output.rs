@@ -1,5 +1,6 @@
 use super::{IoContext, outbound};
-use crate::{db, error::AppResult};
+use crate::error::AppResult;
+use opendesk_storage::repos as db;
 
 #[derive(Debug, Clone, Default)]
 pub struct RunOutput {

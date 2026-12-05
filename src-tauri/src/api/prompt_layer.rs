@@ -1,4 +1,4 @@
-use crate::config_sync::{agents, commands, jsonc_editor, paths::StudioPaths, skills};
+use opendesk_engine::config_sync::{agents, commands, jsonc_editor, paths::StudioPaths, skills};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::path::Path;

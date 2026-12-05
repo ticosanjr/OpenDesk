@@ -114,7 +114,7 @@ async fn waits_for_a_new_turn_instead_of_returning_the_previous_answer() {
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    let client = crate::opencode_client::rest_client::RestClient::new_with_url(
+    let client = opendesk_engine::opencode_client::rest_client::RestClient::new_with_url(
         &format!("http://{address}"),
         "secret".into(),
     );
@@ -134,7 +134,7 @@ async fn waits_for_a_new_turn_instead_of_returning_the_previous_answer() {
 }
 
 async fn turn_server() -> (
-    crate::opencode_client::rest_client::RestClient,
+    opendesk_engine::opencode_client::rest_client::RestClient,
     tokio::task::JoinHandle<()>,
 ) {
     use axum::{Json, Router, routing::get};
@@ -151,7 +151,7 @@ async fn turn_server() -> (
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    let client = crate::opencode_client::rest_client::RestClient::new_with_url(
+    let client = opendesk_engine::opencode_client::rest_client::RestClient::new_with_url(
         &format!("http://{address}"),
         "secret".into(),
     );
@@ -209,7 +209,7 @@ async fn times_out_without_a_final_turn() {
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    let client = crate::opencode_client::rest_client::RestClient::new_with_url(
+    let client = opendesk_engine::opencode_client::rest_client::RestClient::new_with_url(
         &format!("http://{address}"),
         "secret".into(),
     );
@@ -310,7 +310,7 @@ async fn does_not_stop_on_a_tool_only_message() {
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    let client = crate::opencode_client::rest_client::RestClient::new_with_url(
+    let client = opendesk_engine::opencode_client::rest_client::RestClient::new_with_url(
         &format!("http://{address}"),
         "secret".into(),
     );

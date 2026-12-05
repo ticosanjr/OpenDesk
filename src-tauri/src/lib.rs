@@ -15,7 +15,6 @@ mod mcp;
 #[cfg(feature = "desktop")]
 mod open_paths;
 mod proposals;
-mod queue_scheduler;
 mod recipe_dispatcher;
 mod recipes;
 mod repair_db;
@@ -43,7 +42,6 @@ mod voice;
 pub mod audit;
 pub mod backup;
 pub mod config_bundle;
-pub mod db;
 pub mod desktop_integration;
 pub mod error;
 pub mod internal_api;
@@ -53,37 +51,14 @@ pub mod passkey;
 pub mod script_tools;
 pub mod self_test;
 
+use app_state::AppState;
 pub use mcp::{
     bridge as mcp_bridge, control as mcp_control, hub as mcp_hub, sampling as mcp_sampling,
     session as mcp_session,
 };
-pub use opendesk_channels::webpush as push;
-pub use opendesk_domain::hitl;
-pub use opendesk_engine::scheduler::recurrence;
-pub use opendesk_engine::{
-    adapters, api_endpoint, browse, browse_tags, config_sync, daemon_probe, dsh_router, media,
-    notifier, opencode_client, personal_context, queue_ports, recipe_dispatch, run_timeline,
-    runtime, sandbox, text, token_estimate, worktree,
-};
-pub use opendesk_enterprise::{
-    auth::mtls,
-    auth::update_signing,
-    cluster::{nodes, sync as workspace_sync},
-    computer::virtual_display,
-    eval::{cases as skill_cases, shadow as skill_shadow, skills as skill_eval},
-};
-pub use opendesk_mcp::{
-    config as mcp_config, pool as mcp_pool, rate as mcp_rate, rbac as mcp_rbac,
-    server as mcp_server,
-};
-pub use opendesk_recipes::context as recipe_context;
-pub use opendesk_recipes::export as run_export;
-pub use opendesk_storage::{dedupe, events, paths, secrets, server_lock};
-
-use app_state::AppState;
-use daemon_probe::ProbeOutcome;
-use paths::AppPaths;
-use server_lock::ServerLock;
+use opendesk_engine::daemon_probe::ProbeOutcome;
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::server_lock::ServerLock;
 #[cfg(feature = "desktop")]
 use shell_state::{RemoteShell, ShellState};
 use std::sync::Arc;
@@ -138,7 +113,7 @@ pub fn run() {
                 // keeps `api.json`, the database and the API port owned by exactly
                 // one process even when the desktop starts after `opendeskd`.
                 let shell = Arc::new(
-                    match tauri::async_runtime::block_on(daemon_probe::probe_outcome(&paths)) {
+                    match tauri::async_runtime::block_on(opendesk_engine::daemon_probe::probe_outcome(&paths)) {
                         ProbeOutcome::Remote(endpoint) => {
                             tracing::info!(
                                 host = %endpoint.host,
@@ -221,7 +196,7 @@ pub fn run() {
                     .try_state::<Arc<ShellState>>()
                     .map(|shell| match shell.inner().as_ref() {
                         ShellState::Embedded(state) => tauri::async_runtime::block_on(async {
-                            crate::db::settings::get(&state.db, "close_to_tray")
+                            opendesk_storage::repos::settings::get(&state.db, "close_to_tray")
                                 .await
                                 .ok()
                                 .flatten()
@@ -260,7 +235,7 @@ pub fn run() {
                 state.write_buffer.shutdown().await;
                 state.queue.shutdown().await;
                 state.daemon.shutdown().await;
-                crate::virtual_display::reap_all();
+                opendesk_enterprise::computer::virtual_display::reap_all();
             });
         }
     });
@@ -296,7 +271,7 @@ pub fn run_doctor(json: bool, fix_daemons: bool, live: bool) {
 /// Local update-signing utilities (`keygen-update`, `sign-update`). They are
 /// used by `scripts/release.sh`, never by the running app.
 pub fn run_update_signing(args: Vec<String>) {
-    if let Err(error) = update_signing::run_cli(&args) {
+    if let Err(error) = opendesk_enterprise::auth::update_signing::run_cli(&args) {
         eprintln!("opendesk update signing: {error:#}");
         std::process::exit(1);
     }
@@ -306,7 +281,7 @@ pub fn run_update_signing(args: Vec<String>) {
 /// Stdout is reserved for JSON-RPC frames; diagnostics go to stderr.
 pub fn run_mcp_config() {
     let runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
-    if let Err(error) = runtime.block_on(mcp_config::run_stdio()) {
+    if let Err(error) = runtime.block_on(opendesk_mcp::config::run_stdio()) {
         eprintln!("OpenDesk config MCP bridge failed: {error:#}");
         std::process::exit(1);
     }

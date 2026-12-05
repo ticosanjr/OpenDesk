@@ -15,7 +15,7 @@ use super::chat_parse::{turn_has_idle, turn_has_text, turn_signature};
 /// text message from this turn exists. The quiet-signature fallback is only a
 /// safety net for a missing idle marker and requires text (30s of silence).
 pub(super) async fn wait_for_turn(
-    client: &crate::opencode_client::rest_client::RestClient,
+    client: &opendesk_engine::opencode_client::rest_client::RestClient,
     session_id: &str,
     since_ms: i64,
     cancel: &CancellationToken,
@@ -63,7 +63,7 @@ pub(super) async fn wait_for_turn(
                                 | "session.execution.failed"
                         );
                         if !terminal
-                            || !crate::opencode_client::event_stream::session_matches(
+                            || !opendesk_engine::opencode_client::event_stream::session_matches(
                                 &event,
                                 session_id,
                             )

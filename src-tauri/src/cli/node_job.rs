@@ -43,9 +43,9 @@ pub(super) async fn sync_job_workspace(
     token: &str,
     job_id: &str,
     root: &std::path::Path,
-) -> Result<Vec<crate::workspace_sync::FileEntry>> {
+) -> Result<Vec<opendesk_enterprise::cluster::sync::FileEntry>> {
     std::fs::create_dir_all(root)?;
-    let local = crate::workspace_sync::manifest(root)?;
+    let local = opendesk_enterprise::cluster::sync::manifest(root)?;
     let response = node_call(
         client,
         Method::POST,
@@ -54,7 +54,7 @@ pub(super) async fn sync_job_workspace(
         Some(json!({ "base": local })),
     )
     .await?;
-    let manifest: Vec<crate::workspace_sync::FileEntry> =
+    let manifest: Vec<opendesk_enterprise::cluster::sync::FileEntry> =
         serde_json::from_value(response.get("manifest").cloned().unwrap_or(json!([])))
             .context("manifest de sync inválido")?;
     let files = response.get("files").and_then(Value::as_u64).unwrap_or(0);
@@ -71,7 +71,7 @@ pub(super) async fn sync_job_workspace(
         .await?;
         let bundle = root.join(".opendesk-sync.tar.zst");
         std::fs::write(&bundle, bytes)?;
-        crate::workspace_sync::apply(&bundle, root, false)?;
+        opendesk_enterprise::cluster::sync::apply(&bundle, root, false)?;
         let _ = std::fs::remove_file(bundle);
     }
     Ok(manifest)
@@ -79,10 +79,10 @@ pub(super) async fn sync_job_workspace(
 
 pub(super) fn sync_upload_files(
     root: &std::path::Path,
-    base: &[crate::workspace_sync::FileEntry],
+    base: &[opendesk_enterprise::cluster::sync::FileEntry],
 ) -> Result<Vec<Value>> {
-    let current = crate::workspace_sync::manifest(root)?;
-    let delta = crate::workspace_sync::delta(base, &current);
+    let current = opendesk_enterprise::cluster::sync::manifest(root)?;
+    let delta = opendesk_enterprise::cluster::sync::delta(base, &current);
     let mut files = Vec::new();
     for (path, status) in delta
         .added
@@ -111,7 +111,7 @@ pub(super) async fn execute_node_job(
     harness: &str,
     prompt: &str,
     workspace: &str,
-    sandbox: &crate::sandbox::SandboxPolicy,
+    sandbox: &opendesk_engine::sandbox::SandboxPolicy,
 ) -> Result<(bool, String, Vec<Value>)> {
     let Some((program, args)) = node_harness_command(harness, prompt) else {
         return Err(anyhow!(
@@ -128,7 +128,7 @@ pub(super) async fn execute_node_job(
             "workspace {workspace} não está acessível neste nó; monte a pasta compartilhada"
         ));
     }
-    let wrapped = crate::sandbox::wrap_strict(sandbox, workspace, &program, &args)?;
+    let wrapped = opendesk_engine::sandbox::wrap_strict(sandbox, workspace, &program, &args)?;
     let (program, args) = wrapped
         .split_first()
         .map(|(program, args)| (program.clone(), args.to_vec()))
@@ -142,7 +142,7 @@ pub(super) async fn execute_node_job(
     command.kill_on_drop(true);
     #[cfg(unix)]
     command.process_group(0);
-    crate::sandbox::scrub_environment(&mut command, sandbox);
+    opendesk_engine::sandbox::scrub_environment(&mut command, sandbox);
     let output = tokio::time::timeout(
         Duration::from_secs(timeout_minutes * 60),
         command
@@ -158,7 +158,7 @@ pub(super) async fn execute_node_job(
     if !output.status.success() {
         text.push_str(&String::from_utf8_lossy(&output.stderr));
     }
-    let files = crate::adapters::cli::git_diffs(workspace)
+    let files = opendesk_engine::adapters::cli::git_diffs(workspace)
         .await
         .into_iter()
         .map(|diff| {

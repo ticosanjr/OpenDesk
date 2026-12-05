@@ -8,11 +8,11 @@
 use crate::{
     app_state::AppState,
     chat,
-    db::{channel_bots, chat as chat_db, interactions, settings, tasks::Task},
     error::{AppError, AppResult},
-    hitl::HitlKind,
 };
 use opendesk_channels::signal::{SignalBridge as SignalBridgeInner, SignalEventHandler};
+use opendesk_domain::hitl::HitlKind;
+use opendesk_storage::repos::{channel_bots, chat as chat_db, interactions, settings, tasks::Task};
 use std::{future::Future, pin::Pin, sync::Arc};
 
 // Host code keeps calling `crate::integrations::signal::X`; the modules below
@@ -206,7 +206,7 @@ async fn handle_incoming(
     {
         let approve = lower.starts_with("aprovar ");
         let prefix = rest.split_whitespace().next().unwrap_or_default();
-        let decision = crate::db::permissions::decide_prefix(
+        let decision = opendesk_storage::repos::permissions::decide_prefix(
             &state.db,
             prefix,
             if approve { "once" } else { "reject" },
@@ -270,7 +270,7 @@ async fn handle_incoming(
             }
         };
 
-    let templates = crate::dsh_router::prompt_templates::PromptTemplates::load(
+    let templates = opendesk_engine::dsh_router::prompt_templates::PromptTemplates::load(
         &state.db,
         Some(&thread.workspace_id),
     )
@@ -302,7 +302,7 @@ async fn handle_incoming(
 /// Sends a task HITL request to every allowlisted Signal recipient.
 pub async fn notify_task_interaction(
     state: &Arc<AppState>,
-    interaction: &crate::db::interactions::TaskInteraction,
+    interaction: &opendesk_storage::repos::interactions::TaskInteraction,
     task: &Task,
 ) -> AppResult<usize> {
     let config = load(&state.db).await?;

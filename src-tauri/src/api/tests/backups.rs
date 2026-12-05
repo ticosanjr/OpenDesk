@@ -221,7 +221,7 @@ async fn full_workspace_round_trip_restores_files_and_state() {
         .await
         .expect("recipes");
     assert!(recipes.iter().any(|recipe| recipe.id == "backup-recipe"));
-    let contexts = crate::personal_context::list(&ctx.state.db, &ctx.workspace_id)
+    let contexts = opendesk_engine::personal_context::list(&ctx.state.db, &ctx.workspace_id)
         .await
         .expect("context");
     assert!(

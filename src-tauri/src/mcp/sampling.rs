@@ -4,13 +4,10 @@
 //! gateway proxies the request over the session. When they do not, OpenDesk
 //! answers through the same DSH router used by tasks, after the budget check.
 
-use crate::{
-    app_state::AppState,
-    db::{budget, router as router_db, workspaces},
-    dsh_router::{self, RouterInput},
-    error::AppError,
-};
+use crate::{app_state::AppState, error::AppError};
 use anyhow::{Result, anyhow, bail};
+use opendesk_engine::dsh_router::{self, RouterInput};
+use opendesk_storage::repos::{budget, router as router_db, workspaces};
 use serde_json::{Value, json};
 
 pub async fn fallback(state: &AppState, workspace_id: &str, args: &Value) -> Result<Value> {
@@ -70,7 +67,8 @@ pub async fn fallback(state: &AppState, workspace_id: &str, args: &Value) -> Res
         .client()
         .await
         .ok_or_else(|| AppError::Daemon("OpenCode daemon is not online".into()))?;
-    let model = crate::opencode_client::rest_client::ModelRefDto::parse(&decision.selected_model);
+    let model =
+        opendesk_engine::opencode_client::rest_client::ModelRefDto::parse(&decision.selected_model);
     let text = client
         .generate_text(prompt, model)
         .await

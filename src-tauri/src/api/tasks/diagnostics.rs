@@ -1,12 +1,9 @@
-use crate::{
-    app_state::AppState,
-    db::{queue, runs, tasks},
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, State},
 };
+use opendesk_storage::repos::{queue, runs, tasks};
 use std::sync::Arc;
 
 pub async fn task_diagnostics(

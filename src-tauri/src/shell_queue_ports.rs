@@ -5,12 +5,12 @@
 
 use crate::{
     app_state::AppState,
-    db::queue::QueueJob,
     integrations::{delivery, google_oauth::GoogleOAuth},
-    queue_ports::{QueuePorts, TaskDispatcher},
     run_notifier::ShellRunNotifier,
 };
 use async_trait::async_trait;
+use opendesk_engine::queue_ports::{QueuePorts, TaskDispatcher};
+use opendesk_storage::repos::queue::QueueJob;
 use sqlx::SqlitePool;
 use std::sync::{Arc, OnceLock, Weak};
 
@@ -23,15 +23,15 @@ impl QueuePorts for ShellQueuePorts {
     async fn after_run(
         &self,
         pool: &SqlitePool,
-        paths: &crate::paths::AppPaths,
-        events: &crate::events::EventBus,
+        paths: &opendesk_storage::paths::AppPaths,
+        events: &opendesk_storage::events::EventBus,
         job: &QueueJob,
         run_id: &str,
         success: bool,
     ) -> opendesk_engine::error::AppResult<()> {
         if let Ok(Some(lesson)) = crate::learning::capture_run(pool, run_id).await {
             tracing::debug!(lesson_id = %lesson.id, "learning lesson captured");
-            events.publish(crate::events::OpenDeskWsEvent::LearningUpdated {
+            events.publish(opendesk_storage::events::OpenDeskWsEvent::LearningUpdated {
                 workspace_id: job.workspace_id.clone(),
             });
         }
@@ -119,6 +119,6 @@ impl TaskDispatcher for ShellTaskDispatcher {
     }
 }
 
-pub fn shell_run_notifier() -> Arc<dyn crate::notifier::RunNotifier> {
+pub fn shell_run_notifier() -> Arc<dyn opendesk_engine::notifier::RunNotifier> {
     Arc::new(ShellRunNotifier)
 }

@@ -12,11 +12,9 @@ mod display;
 mod tests;
 mod window;
 
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
 use actions::build_action;
+use opendesk_storage::paths::AppPaths;
 use serde::Serialize;
 use sqlx::{FromRow, SqlitePool};
 use std::{path::Path, time::Duration};
@@ -62,7 +60,7 @@ pub async fn create(
         "ACTIVE"
     };
     let display = if isolated {
-        Some(crate::virtual_display::start(&id)?)
+        Some(opendesk_enterprise::computer::virtual_display::start(&id)?)
     } else {
         None
     };
@@ -81,7 +79,7 @@ pub async fn create(
     .execute(pool)
     .await;
     if let Err(error) = inserted {
-        crate::virtual_display::stop(&id);
+        opendesk_enterprise::computer::virtual_display::stop(&id);
         return Err(error.into());
     }
     get(pool, &id).await
@@ -130,7 +128,7 @@ pub async fn end(pool: &SqlitePool, id: &str) -> AppResult<ComputerSession> {
     .bind(id)
     .execute(pool)
     .await?;
-    crate::virtual_display::stop(id);
+    opendesk_enterprise::computer::virtual_display::stop(id);
     get(pool, id).await
 }
 

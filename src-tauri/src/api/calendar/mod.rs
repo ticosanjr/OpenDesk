@@ -1,6 +1,5 @@
 use crate::{
     app_state::AppState,
-    db::workspaces,
     error::{AppError, AppResult},
 };
 use axum::{
@@ -9,6 +8,7 @@ use axum::{
 };
 use chrono::{DateTime, Duration, NaiveDate, NaiveTime, SecondsFormat, Utc};
 use chrono_tz::Tz;
+use opendesk_storage::repos::workspaces;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 

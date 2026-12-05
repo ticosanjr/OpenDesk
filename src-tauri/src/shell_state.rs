@@ -7,12 +7,10 @@
 //! daemon owns those resources. The UI receives the remote endpoint through
 //! `get_api_endpoint` and talks to it exactly like the embedded server.
 
-use crate::{
-    api_endpoint::base_url,
-    app_state::{ApiEndpoint, AppState},
-    paths::AppPaths,
-};
+use crate::app_state::{ApiEndpoint, AppState};
 use anyhow::{Context, Result, anyhow};
+use opendesk_engine::api_endpoint::base_url;
+use opendesk_storage::paths::AppPaths;
 use reqwest::{Client, Method};
 use serde::de::DeserializeOwned;
 use serde_json::Value;

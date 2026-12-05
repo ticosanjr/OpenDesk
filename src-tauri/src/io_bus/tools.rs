@@ -1,7 +1,5 @@
-use crate::{
-    error::{AppError, AppResult},
-    paths::AppPaths,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::paths::AppPaths;
 use serde::Serialize;
 use std::{
     path::{Path, PathBuf},

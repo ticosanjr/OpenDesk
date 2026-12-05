@@ -1,9 +1,6 @@
-use crate::{
-    app_state::AppState,
-    db::budget::{self, BudgetSettings, BudgetStatus, UpdateBudgetInput},
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{Json, extract::State};
+use opendesk_storage::repos::budget::{self, BudgetSettings, BudgetStatus, UpdateBudgetInput};
 use std::sync::Arc;
 
 pub async fn get_budget(State(state): State<Arc<AppState>>) -> AppResult<Json<BudgetSettings>> {

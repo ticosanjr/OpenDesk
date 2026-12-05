@@ -1,8 +1,4 @@
-use crate::{
-    app_state::AppState,
-    error::AppResult,
-    events::{OpenDeskWsEvent, WsEnvelope},
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     extract::{
         State,
@@ -10,6 +6,7 @@ use axum::{
     },
     response::Response,
 };
+use opendesk_storage::events::{OpenDeskWsEvent, WsEnvelope};
 use std::sync::Arc;
 use tokio::sync::broadcast::error::RecvError;
 

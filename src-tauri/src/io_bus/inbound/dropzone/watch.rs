@@ -1,13 +1,13 @@
 use super::{DropzoneConfig, process, rsync};
 use crate::{
     app_state::AppState,
-    db::io_bus::InboundSource,
     error::{AppError, AppResult},
 };
 use notify_debouncer_full::{
     DebounceEventResult, Debouncer, RecommendedCache, new_debouncer,
     notify::{RecommendedWatcher, RecursiveMode},
 };
+use opendesk_storage::repos::io_bus::InboundSource;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
 use tokio::sync::{Semaphore, mpsc};
 use tokio_util::sync::CancellationToken;

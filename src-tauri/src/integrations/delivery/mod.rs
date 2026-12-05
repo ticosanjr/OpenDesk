@@ -14,7 +14,6 @@ mod whatsapp_channel;
 
 use crate::{
     app_state::AppState,
-    db::{artifacts, deliveries, runs, schedules, settings, task_watchers, tasks, workspaces},
     error::{AppError, AppResult},
     integrations::{
         google_api::GoogleApi,
@@ -23,16 +22,19 @@ use crate::{
         smtp_mailer::{self, EmailAttachment},
         telegram,
     },
-    media::mime_for_path,
-    paths::AppPaths,
-    secrets::SecretStore,
-    text::split_recipients,
 };
 use channel::DeliveryChannel;
 use chrono::{Timelike, Utc};
 use email::{deliver_email, retry_email};
 use google::{export_google, retry_drive, retry_gdocs};
 use html_escape::encode_text;
+use opendesk_engine::media::mime_for_path;
+use opendesk_engine::text::split_recipients;
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::{
+    artifacts, deliveries, runs, schedules, settings, task_watchers, tasks, workspaces,
+};
+use opendesk_storage::secrets::SecretStore;
 use render::{attachments_from_paths, build_attachments, build_html};
 use sha2::{Digest, Sha256};
 use signal_channel::deliver_signal;

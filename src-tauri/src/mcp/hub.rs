@@ -6,10 +6,10 @@
 
 use crate::{
     app_state::AppState,
-    config_sync::{jsonc_editor, paths::StudioPaths},
-    db::workspaces,
     error::{AppError, AppResult},
 };
+use opendesk_engine::config_sync::{jsonc_editor, paths::StudioPaths};
+use opendesk_storage::repos::workspaces;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{path::Path, time::Duration};
@@ -111,7 +111,7 @@ pub fn catalog() -> Vec<CatalogEntry> {
 pub async fn inventory(state: &AppState, workspace_id: Option<&str>) -> AppResult<Vec<HubServer>> {
     let workspace_id = match workspace_id {
         Some(id) => id.to_string(),
-        None => crate::db::settings::active_workspace_id(&state.db)
+        None => opendesk_storage::repos::settings::active_workspace_id(&state.db)
             .await?
             .ok_or_else(|| AppError::BadRequest("nenhum workspace ativo".into()))?,
     };
@@ -235,7 +235,7 @@ pub async fn config_path(
         "workspace" => {
             let workspace_id = match workspace_id {
                 Some(id) => id.to_string(),
-                None => crate::db::settings::active_workspace_id(&state.db)
+                None => opendesk_storage::repos::settings::active_workspace_id(&state.db)
                     .await?
                     .ok_or_else(|| AppError::BadRequest("nenhum workspace ativo".into()))?,
             };
@@ -274,7 +274,7 @@ pub async fn install(state: &AppState, input: InstallInput) -> AppResult<HubServ
         .ok_or_else(|| AppError::NotFound(format!("catálogo {}", input.catalog_id)))?;
     let workspace_id = match input.workspace_id.clone() {
         Some(id) => id,
-        None => crate::db::settings::active_workspace_id(&state.db)
+        None => opendesk_storage::repos::settings::active_workspace_id(&state.db)
             .await?
             .ok_or_else(|| AppError::BadRequest("nenhum workspace ativo".into()))?,
     };

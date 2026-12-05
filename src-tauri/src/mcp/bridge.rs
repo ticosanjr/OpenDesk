@@ -1,13 +1,10 @@
-use crate::{
-    db,
-    events::EventBus,
-    integrations::{google_api::GoogleApi, google_oauth::GoogleOAuth},
-    mcp_server,
-    media::mime_for_path,
-    paths::AppPaths,
-    secrets::SecretStore,
-};
+use crate::integrations::{google_api::GoogleApi, google_oauth::GoogleOAuth};
 use anyhow::{Context, Result};
+use opendesk_engine::media::mime_for_path;
+use opendesk_mcp::server as mcp_server;
+use opendesk_storage::events::EventBus;
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::secrets::SecretStore;
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::Arc};
 
@@ -15,7 +12,7 @@ pub async fn run_stdio() -> Result<()> {
     let workspace_id = std::env::var("OPENDESK_WORKSPACE_ID")
         .context("OPENDESK_WORKSPACE_ID is required for the Google MCP bridge")?;
     let paths = AppPaths::discover()?;
-    let pool = db::init(&paths.db_path).await?;
+    let pool = opendesk_storage::init(&paths.db_path).await?;
     let secrets = Arc::new(SecretStore::new(&paths));
     let events = EventBus::new(64);
     let google = GoogleOAuth::new(pool, secrets, events);

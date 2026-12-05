@@ -1,7 +1,8 @@
 //! Chat-scoped personal context and structured memory resolution.
 
-use crate::{app_state::AppState, db::chat::ChatThread, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
 use opendesk_domain::MemoryUsageScope;
+use opendesk_storage::repos::chat::ChatThread;
 
 #[derive(Debug, Default)]
 pub struct ChatMemoryBodies {
@@ -19,10 +20,11 @@ pub async fn chat_memory_bodies(
     if scope == "none" {
         return Ok(ChatMemoryBodies::default());
     }
-    let personal = crate::personal_context::render_body_chat(&state.db, &thread.workspace_id)
-        .await
-        .unwrap_or_default();
-    let structured = crate::db::memory::render_context_for(
+    let personal =
+        opendesk_engine::personal_context::render_body_chat(&state.db, &thread.workspace_id)
+            .await
+            .unwrap_or_default();
+    let structured = opendesk_storage::repos::memory::render_context_for(
         &state.db,
         &thread.workspace_id,
         &thread.agent,
@@ -51,7 +53,7 @@ async fn thread_memory_scope(state: &AppState, thread: &ChatThread) -> String {
     let Some((bot_id, chat_id)) = rest.split_once(':') else {
         return "chat".into();
     };
-    crate::db::channel_bots::find_context(&state.db, bot_id, chat_id)
+    opendesk_storage::repos::channel_bots::find_context(&state.db, bot_id, chat_id)
         .await
         .ok()
         .flatten()

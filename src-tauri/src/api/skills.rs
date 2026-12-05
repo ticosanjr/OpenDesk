@@ -1,8 +1,9 @@
-use crate::{app_state::AppState, db::workspaces, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use opendesk_storage::repos::workspaces;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -22,12 +23,12 @@ pub struct GateDecision {
 pub async fn evaluate(
     State(state): State<Arc<AppState>>,
     Query(query): Query<SkillQuery>,
-) -> AppResult<Json<Vec<crate::skill_eval::SkillUsage>>> {
+) -> AppResult<Json<Vec<opendesk_enterprise::eval::skills::SkillUsage>>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
     let workspace = workspaces::get(&state.db, &workspace_id).await?;
     Ok(Json(
-        crate::skill_eval::evaluate(
+        opendesk_enterprise::eval::skills::evaluate(
             &state.db,
             &state.paths,
             std::path::Path::new(&workspace.root_path),
@@ -101,11 +102,11 @@ pub async fn list_cases(
     State(state): State<Arc<AppState>>,
     Path(skill_id): Path<String>,
     Query(query): Query<SkillQuery>,
-) -> AppResult<Json<Vec<crate::skill_cases::SkillEvalCase>>> {
+) -> AppResult<Json<Vec<opendesk_enterprise::eval::cases::SkillEvalCase>>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
     Ok(Json(
-        crate::skill_cases::list(&state.db, &workspace_id, &skill_id).await?,
+        opendesk_enterprise::eval::cases::list(&state.db, &workspace_id, &skill_id).await?,
     ))
 }
 
@@ -113,12 +114,13 @@ pub async fn create_case(
     State(state): State<Arc<AppState>>,
     Path(skill_id): Path<String>,
     Query(query): Query<SkillQuery>,
-    Json(input): Json<crate::skill_cases::CreateSkillCase>,
-) -> AppResult<Json<crate::skill_cases::SkillEvalCase>> {
+    Json(input): Json<opendesk_enterprise::eval::cases::CreateSkillCase>,
+) -> AppResult<Json<opendesk_enterprise::eval::cases::SkillEvalCase>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
     Ok(Json(
-        crate::skill_cases::create(&state.db, &workspace_id, &skill_id, input).await?,
+        opendesk_enterprise::eval::cases::create(&state.db, &workspace_id, &skill_id, input)
+            .await?,
     ))
 }
 
@@ -129,7 +131,9 @@ pub async fn delete_case(
 ) -> AppResult<Json<serde_json::Value>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
-    let deleted = crate::skill_cases::delete(&state.db, &workspace_id, &skill_id, &case_id).await?;
+    let deleted =
+        opendesk_enterprise::eval::cases::delete(&state.db, &workspace_id, &skill_id, &case_id)
+            .await?;
     Ok(Json(serde_json::json!({ "deleted": deleted })))
 }
 
@@ -140,7 +144,7 @@ pub struct ShadowBody {
     #[serde(default)]
     pub model: Option<String>,
     #[serde(default)]
-    pub thresholds: crate::skill_shadow::ShadowThresholds,
+    pub thresholds: opendesk_enterprise::eval::shadow::ShadowThresholds,
 }
 
 #[derive(Debug, Deserialize)]
@@ -155,7 +159,7 @@ pub async fn shadow_run(
     Path(skill_id): Path<String>,
     Query(query): Query<SkillQuery>,
     Json(body): Json<ShadowBody>,
-) -> AppResult<Json<crate::skill_shadow::ShadowRun>> {
+) -> AppResult<Json<opendesk_enterprise::eval::shadow::ShadowRun>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
     let workspace = workspaces::get(&state.db, &workspace_id).await?;
@@ -164,7 +168,7 @@ pub async fn shadow_run(
         model: body.model,
     };
     Ok(Json(
-        crate::skill_shadow::run(
+        opendesk_enterprise::eval::shadow::run(
             &state.db,
             &workspace_id,
             std::path::Path::new(&workspace.root_path),
@@ -181,11 +185,11 @@ pub async fn shadow_list(
     State(state): State<Arc<AppState>>,
     Path(skill_id): Path<String>,
     Query(query): Query<SkillQuery>,
-) -> AppResult<Json<Vec<crate::skill_shadow::ShadowRun>>> {
+) -> AppResult<Json<Vec<opendesk_enterprise::eval::shadow::ShadowRun>>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
     Ok(Json(
-        crate::skill_shadow::list(&state.db, &workspace_id, &skill_id).await?,
+        opendesk_enterprise::eval::shadow::list(&state.db, &workspace_id, &skill_id).await?,
     ))
 }
 
@@ -193,13 +197,13 @@ pub async fn shadow_get(
     State(state): State<Arc<AppState>>,
     Path((skill_id, run_id)): Path<(String, String)>,
 ) -> AppResult<Json<serde_json::Value>> {
-    let run = crate::skill_shadow::get(&state.db, &run_id).await?;
+    let run = opendesk_enterprise::eval::shadow::get(&state.db, &run_id).await?;
     if run.skill_id != skill_id {
         return Err(crate::error::AppError::NotFound(format!(
             "shadow run {run_id} da skill {skill_id}"
         )));
     }
-    let results = crate::skill_shadow::results(&state.db, &run_id).await?;
+    let results = opendesk_enterprise::eval::shadow::results(&state.db, &run_id).await?;
     Ok(Json(serde_json::json!({ "run": run, "results": results })))
 }
 
@@ -208,17 +212,17 @@ pub async fn shadow_promote(
     Path((skill_id, run_id)): Path<(String, String)>,
     Query(query): Query<SkillQuery>,
     Json(body): Json<ShadowDecision>,
-) -> AppResult<Json<crate::skill_shadow::ShadowRun>> {
+) -> AppResult<Json<opendesk_enterprise::eval::shadow::ShadowRun>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
-    let run = crate::skill_shadow::get(&state.db, &run_id).await?;
+    let run = opendesk_enterprise::eval::shadow::get(&state.db, &run_id).await?;
     if run.skill_id != skill_id {
         return Err(crate::error::AppError::NotFound(format!(
             "shadow run {run_id} da skill {skill_id}"
         )));
     }
     Ok(Json(
-        crate::skill_shadow::promote(
+        opendesk_enterprise::eval::shadow::promote(
             &state.db,
             &workspace_id,
             &run_id,
@@ -233,12 +237,12 @@ pub async fn rollback(
     State(state): State<Arc<AppState>>,
     Path(skill_id): Path<String>,
     Query(query): Query<SkillQuery>,
-) -> AppResult<Json<crate::config_sync::skills::SkillFile>> {
+) -> AppResult<Json<opendesk_engine::config_sync::skills::SkillFile>> {
     let workspace_id =
         crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
     let workspace = workspaces::get(&state.db, &workspace_id).await?;
     Ok(Json(
-        crate::skill_shadow::rollback(
+        opendesk_enterprise::eval::shadow::rollback(
             std::path::Path::new(&workspace.root_path),
             &state.paths.backups_dir,
             &skill_id,

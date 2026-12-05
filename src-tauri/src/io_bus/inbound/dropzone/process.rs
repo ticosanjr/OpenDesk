@@ -1,10 +1,10 @@
 use super::DropzoneConfig;
 use crate::{
     app_state::AppState,
-    db::io_bus::{self, InboundSource},
     error::AppResult,
     io_bus::{NormalizedTaskEvent, preprocess},
 };
+use opendesk_storage::repos::io_bus::{self, InboundSource};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,

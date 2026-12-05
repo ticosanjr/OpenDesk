@@ -1,4 +1,5 @@
-use crate::{app_state::AppState, db::io_bus::InboundSource, error::AppResult};
+use crate::{app_state::AppState, error::AppResult};
+use opendesk_storage::repos::io_bus::InboundSource;
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 

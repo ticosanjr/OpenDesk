@@ -1,12 +1,9 @@
-use crate::{
-    app_state::AppState,
-    config_sync::{agents, commands, paths::StudioPaths, skills},
-    error::AppResult,
-};
+use crate::{app_state::AppState, error::AppResult};
 use axum::{
     Json,
     extract::{Query, State},
 };
+use opendesk_engine::config_sync::{agents, commands, paths::StudioPaths, skills};
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Arc};
 

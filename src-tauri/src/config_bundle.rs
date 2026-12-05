@@ -1,8 +1,6 @@
-use crate::{
-    db::{budget, queue, workspaces},
-    dedupe,
-    error::{AppError, AppResult},
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::dedupe;
+use opendesk_storage::repos::{budget, queue, workspaces};
 use serde_json::Value;
 use sqlx::SqlitePool;
 

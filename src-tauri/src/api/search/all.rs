@@ -348,7 +348,8 @@ pub async fn recent(
         });
     }
 
-    if let Ok(workspace) = crate::db::workspaces::get(&state.db, &workspace_id).await {
+    if let Ok(workspace) = opendesk_storage::repos::workspaces::get(&state.db, &workspace_id).await
+    {
         for hit in recent_files(std::path::Path::new(&workspace.root_path), 8) {
             hits.push(hit);
         }

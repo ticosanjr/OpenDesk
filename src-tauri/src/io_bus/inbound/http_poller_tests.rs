@@ -58,10 +58,10 @@ async fn polls_json_and_deduplicates_items() {
         }
     });
     let ctx = crate::test_support::context().await;
-    let source = crate::db::io_bus::create_inbound(
+    let source = opendesk_storage::repos::io_bus::create_inbound(
         &ctx.state.db,
         &ctx.workspace_id,
-        crate::db::io_bus::InboundInput {
+        opendesk_storage::repos::io_bus::InboundInput {
             name: "Poll".into(),
             source_type: "HTTP_POLLER".into(),
             config: serde_json::json!({
@@ -113,10 +113,10 @@ fn parses_html_and_atom_items() {
 #[tokio::test]
 async fn run_rejects_invalid_scheme() {
     let ctx = crate::test_support::context().await;
-    let source = crate::db::io_bus::create_inbound(
+    let source = opendesk_storage::repos::io_bus::create_inbound(
         &ctx.state.db,
         &ctx.workspace_id,
-        crate::db::io_bus::InboundInput {
+        opendesk_storage::repos::io_bus::InboundInput {
             name: "Bad".into(),
             source_type: "HTTP_POLLER".into(),
             config: serde_json::json!({ "url": "ftp://example.com/feed" }),

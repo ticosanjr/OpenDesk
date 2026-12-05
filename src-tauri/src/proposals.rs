@@ -1,18 +1,18 @@
 use crate::{
     app_state::AppState,
-    config_sync::{
-        agents::{self, AgentWriteInput},
-        commands::{self, CommandWriteInput},
-        file_ops, jsonc_editor,
-        paths::StudioPaths,
-        skills::{self, SkillWriteInput},
-        studio_item::{StudioItem, StudioKind},
-    },
-    db::{proposals, schedules, workspaces},
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
     recipes::store as recipe_store,
 };
+use opendesk_engine::config_sync::{
+    agents::{self, AgentWriteInput},
+    commands::{self, CommandWriteInput},
+    file_ops, jsonc_editor,
+    paths::StudioPaths,
+    skills::{self, SkillWriteInput},
+    studio_item::{StudioItem, StudioKind},
+};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{proposals, schedules, workspaces};
 use std::sync::Arc;
 
 pub async fn apply(state: &Arc<AppState>, proposal: &proposals::ConfigProposal) -> AppResult<()> {
@@ -114,7 +114,7 @@ pub async fn apply(state: &Arc<AppState>, proposal: &proposals::ConfigProposal) 
             crate::api::schedules::sync_trigger_source(state, &schedule).await?;
             state.io_bus.reload(state.clone()).await?;
             if schedule.trigger_type == "CRON"
-                && let Ok(next) = crate::queue_scheduler::cron_engine::next_occurrence(
+                && let Ok(next) = opendesk_engine::queue_scheduler::cron_engine::next_occurrence(
                     &schedule.cron_expression,
                     &schedule.timezone,
                     chrono::Utc::now(),

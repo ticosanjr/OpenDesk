@@ -65,9 +65,9 @@ async fn prompt_templates_are_editable_and_resettable() {
 #[tokio::test]
 async fn chat_prompt_preview_shows_channel_and_thread_context() {
     let ctx = test_support::context().await;
-    let thread = crate::db::chat::create_thread(
+    let thread = opendesk_storage::repos::chat::create_thread(
         &ctx.state.db,
-        crate::db::chat::CreateThreadInput {
+        opendesk_storage::repos::chat::CreateThreadInput {
             workspace_id: ctx.workspace_id.clone(),
             title: Some("Telegram · teste".into()),
             agent: "build".into(),

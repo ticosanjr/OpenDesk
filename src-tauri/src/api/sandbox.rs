@@ -1,15 +1,15 @@
 use crate::{
     app_state::AppState,
     computer::{self, ComputerAction, ComputerCapabilities},
-    db::workspaces,
     error::{AppError, AppResult},
-    sandbox::{self, SandboxPolicy, SandboxStatus},
 };
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use opendesk_engine::sandbox::{self, SandboxPolicy, SandboxStatus};
+use opendesk_storage::repos::workspaces;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;

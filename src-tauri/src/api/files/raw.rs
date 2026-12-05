@@ -30,7 +30,7 @@ pub async fn raw(
     let mut builder = Response::builder()
         .header(
             header::CONTENT_TYPE,
-            crate::media::content_type_for_path(&path),
+            opendesk_engine::media::content_type_for_path(&path),
         )
         .header(
             header::CONTENT_DISPOSITION,

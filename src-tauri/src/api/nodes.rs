@@ -1,9 +1,6 @@
 use crate::{
     app_state::AppState,
-    db::{queue, runs, tasks, workspaces},
     error::{AppError, AppResult},
-    events::OpenDeskWsEvent,
-    nodes::{self, HeartbeatInput, NodeView, UpdateNodeInput},
 };
 use axum::{
     Json,
@@ -12,6 +9,9 @@ use axum::{
     http::{HeaderMap, StatusCode, header::AUTHORIZATION},
     response::IntoResponse,
 };
+use opendesk_enterprise::cluster::nodes::{self, HeartbeatInput, NodeView, UpdateNodeInput};
+use opendesk_storage::events::OpenDeskWsEvent;
+use opendesk_storage::repos::{queue, runs, tasks, workspaces};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::Arc};
@@ -136,7 +136,7 @@ pub async fn next_job(
         let _ = queue::finish(&state.db, &job.id, "FAILED", Some(&error.to_string())).await;
         return Err(error.into());
     }
-    let sandbox = crate::sandbox::get_for(&state.db, Some(&job.workspace_id))
+    let sandbox = opendesk_engine::sandbox::get_for(&state.db, Some(&job.workspace_id))
         .await
         .unwrap_or_default();
     Ok(Json(json!({
@@ -150,7 +150,7 @@ pub async fn next_job(
 #[derive(Debug, Default, Deserialize)]
 pub struct NodeSyncBody {
     #[serde(default)]
-    pub base: Vec<crate::workspace_sync::FileEntry>,
+    pub base: Vec<opendesk_enterprise::cluster::sync::FileEntry>,
 }
 
 async fn assigned_job(
@@ -185,15 +185,16 @@ pub async fn sync_bundle(
     let base = body.base;
     let destination_for_task = destination.clone();
     let (current, delta, report) = tokio::task::spawn_blocking(move || {
-        let current = crate::workspace_sync::manifest(&root)?;
-        let delta = crate::workspace_sync::delta(&base, &current);
+        let current = opendesk_enterprise::cluster::sync::manifest(&root)?;
+        let delta = opendesk_enterprise::cluster::sync::delta(&base, &current);
         let files = delta
             .added
             .iter()
             .chain(delta.changed.iter())
             .cloned()
             .collect::<Vec<_>>();
-        let report = crate::workspace_sync::bundle(&root, &files, &destination_for_task)?;
+        let report =
+            opendesk_enterprise::cluster::sync::bundle(&root, &files, &destination_for_task)?;
         AppResult::Ok((current, delta, report))
     })
     .await
@@ -223,7 +224,7 @@ pub async fn download_sync(
     }
     let path = state.paths.data_dir.join("sync").join(bundle_id);
     let path = tokio::task::spawn_blocking(move || {
-        crate::workspace_sync::validate_bundle_path(&path, &state.paths.data_dir)
+        opendesk_enterprise::cluster::sync::validate_bundle_path(&path, &state.paths.data_dir)
     })
     .await
     .map_err(|error| AppError::Internal(format!("sync task: {error}")))??;
@@ -415,7 +416,7 @@ pub async fn complete_job(
                 }
                 std::fs::write(&target, bytes)?;
             }
-            crate::queue_scheduler::run_execution::record_artifact(
+            opendesk_engine::queue_scheduler::run_execution::record_artifact(
                 &state.db,
                 &state.events,
                 &job.workspace_id,
@@ -454,7 +455,7 @@ pub async fn complete_job(
         workspace_id: job.workspace_id.clone(),
         jobs: jobs
             .into_iter()
-            .map(|job| crate::queue_scheduler::job_dto(job, None))
+            .map(|job| opendesk_engine::queue_scheduler::job_dto(job, None))
             .collect(),
     });
     Ok(Json(json!({

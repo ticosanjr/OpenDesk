@@ -1,9 +1,7 @@
-use crate::{
-    db::io_bus::{InboundSource, OutboundSink},
-    error::{AppError, AppResult},
-    paths::AppPaths,
-    secrets::SecretStore,
-};
+use crate::error::{AppError, AppResult};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::io_bus::{InboundSource, OutboundSink};
+use opendesk_storage::secrets::SecretStore;
 use serde::{Deserialize, Serialize};
 
 pub mod chat;
@@ -76,12 +74,12 @@ pub fn source_config<T: for<'de> Deserialize<'de>>(source: &InboundSource) -> Ap
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::io_bus::{InboundSource, OutboundSink};
+    use opendesk_storage::repos::io_bus::{InboundSource, OutboundSink};
     use std::sync::Arc;
 
     #[tokio::test]
     async fn ingests_same_external_id_as_one_task() {
-        use crate::paths::AppPaths;
+        use opendesk_storage::paths::AppPaths;
         let temp = tempfile::TempDir::new().expect("temp");
         let root = temp.path();
         let paths = AppPaths {
@@ -118,13 +116,13 @@ mod tests {
             .execute(&state.db)
             .await
             .expect("workspace");
-        crate::secrets::SecretStore::new(&state.paths)
+        opendesk_storage::secrets::SecretStore::new(&state.paths)
             .set("io_bus", "wh-test", "segredo-de-teste")
             .expect("secret");
-        let source = crate::db::io_bus::create_inbound(
+        let source = opendesk_storage::repos::io_bus::create_inbound(
             &state.db,
             "ws-1",
-            crate::db::io_bus::InboundInput {
+            opendesk_storage::repos::io_bus::InboundInput {
                 name: "webhook".into(),
                 source_type: "WEBHOOK_HTTP".into(),
                 config: serde_json::json!({ "secret_ref": "wh-test" }),

@@ -7,7 +7,8 @@
 //! `_NET_WM_ICON`. Writing a small user-level entry fixes the taskbar, the
 //! application menu and pinned launchers.
 
-use crate::{error::AppError, paths::AppPaths};
+use crate::error::AppError;
+use opendesk_storage::paths::AppPaths;
 use serde::Serialize;
 use std::{
     path::{Path, PathBuf},

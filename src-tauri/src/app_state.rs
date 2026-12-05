@@ -1,19 +1,19 @@
 use crate::{
-    config_sync::{paths::StudioPaths, watcher::ConfigWatcher},
-    db::{self, settings, workspaces},
     error::AppResult,
-    events::EventBus,
     integrations::{
         discord::DiscordBridge, google_oauth::GoogleOAuth, signal::SignalBridge,
         slack::SlackBridge, telegram::TelegramBridge, whatsapp_qr::WhatsAppQrBridge,
     },
-    opencode_client::{binary::OpenCodeLocator, daemon_manager::DaemonManager},
-    paths::AppPaths,
-    queue_scheduler::{CronEngine, QueueConfig, QueueManager},
-    secrets::SecretStore,
 };
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
+use opendesk_engine::config_sync::{paths::StudioPaths, watcher::ConfigWatcher};
+use opendesk_engine::opencode_client::{binary::OpenCodeLocator, daemon_manager::DaemonManager};
+use opendesk_engine::queue_scheduler::{CronEngine, QueueConfig, QueueManager};
+use opendesk_storage::events::EventBus;
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::{settings, workspaces};
+use opendesk_storage::secrets::SecretStore;
 use sqlx::SqlitePool;
 use std::{
     collections::HashMap,
@@ -40,10 +40,10 @@ pub struct ActiveChatTurn {
 
 pub struct AppState {
     pub paths: AppPaths,
-    pub scrubber: Arc<crate::secrets::SecretScrubber>,
+    pub scrubber: Arc<opendesk_storage::secrets::SecretScrubber>,
     pub db: SqlitePool,
     pub events: EventBus,
-    pub write_buffer: Arc<crate::db::write_buffer::WriteBuffer>,
+    pub write_buffer: Arc<opendesk_storage::write_buffer::WriteBuffer>,
     pub daemon: Arc<DaemonManager>,
     pub locator: Arc<OpenCodeLocator>,
     pub queue: Arc<QueueManager>,
@@ -58,34 +58,34 @@ pub struct AppState {
     pub slack: Arc<SlackBridge>,
     pub whatsapp_qr: Arc<WhatsAppQrBridge>,
     pub io_bus: Arc<crate::io_bus::runtime::IoBus>,
-    pub push_keys: crate::push::VapidKeys,
-    pub adapters: Arc<crate::adapters::AdapterService>,
+    pub push_keys: opendesk_channels::webpush::VapidKeys,
+    pub adapters: Arc<opendesk_engine::adapters::AdapterService>,
     pub rate_limiter: crate::audit::RateLimiter,
     pub api_host: String,
     pub api_port: u16,
     pub api_token: String,
     pub mcp_sessions: Arc<crate::mcp_session::McpSessionRegistry>,
-    pub mcp_rate: Arc<crate::mcp_rate::McpRateLimiter>,
-    pub mcp_pool: Arc<crate::mcp_pool::McpPool>,
+    pub mcp_rate: Arc<opendesk_mcp::rate::McpRateLimiter>,
+    pub mcp_pool: Arc<opendesk_mcp::pool::McpPool>,
     pub listener: Mutex<Option<TcpListener>>,
     pub studio_watcher: Mutex<ConfigWatcher>,
     pub started_at: DateTime<Utc>,
     chat_turns: Mutex<HashMap<String, ActiveChatTurn>>,
 }
 
-pub use crate::api_endpoint::ApiEndpoint;
+pub use opendesk_engine::api_endpoint::ApiEndpoint;
 
 impl AppState {
     pub async fn initialize(paths: AppPaths) -> Result<Self> {
-        let db = db::init(&paths.db_path).await?;
+        let db = opendesk_storage::init(&paths.db_path).await?;
         crate::io_bus::secrets_guard::migrate_legacy_secrets(&db, &paths).await?;
-        db::maintenance::boot_check(&db).await?;
-        if let Err(error) = db::worktrees::sweep(&db, &paths.data_dir).await {
+        opendesk_storage::maintenance::boot_check(&db).await?;
+        if let Err(error) = opendesk_engine::worktree::store::sweep(&db, &paths.data_dir).await {
             tracing::warn!(error = %error, "worktree sweep failed");
         }
 
         if settings::get(&db, "workspaces_root").await?.is_none() {
-            let root = crate::paths::default_workspaces_root();
+            let root = opendesk_storage::paths::default_workspaces_root();
             std::fs::create_dir_all(&root)
                 .with_context(|| format!("could not create {}", root.display()))?;
             settings::set(
@@ -118,19 +118,19 @@ impl AppState {
         let api_token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
 
         let events = EventBus::new(2048);
-        let write_buffer = crate::db::write_buffer::WriteBuffer::start(
+        let write_buffer = opendesk_storage::write_buffer::WriteBuffer::start(
             db.clone(),
             std::time::Duration::from_millis(250),
             1024,
         );
-        let push_keys = crate::push::load_or_create_keys(&paths)?;
+        let push_keys = opendesk_channels::webpush::load_or_create_keys(&paths)?;
         let configured_binary = settings::get(&db, OPENCODE_BIN_SETTING)
             .await?
             .and_then(|value| value.as_str().map(PathBuf::from));
         let locator = Arc::new(OpenCodeLocator::new(configured_binary));
         let daemon = DaemonManager::new(paths.clone(), events.clone(), locator.clone());
         let secrets = Arc::new(SecretStore::new(&paths));
-        let adapters = Arc::new(crate::adapters::AdapterService::load(&db).await?);
+        let adapters = Arc::new(opendesk_engine::adapters::AdapterService::load(&db).await?);
 
         let google = GoogleOAuth::new(db.clone(), secrets.clone(), events.clone());
         let signal = Arc::new(SignalBridge::default());
@@ -138,8 +138,8 @@ impl AppState {
         let bot_supervisor =
             Arc::new(crate::integrations::bot_supervisor::BotSupervisor::default());
         let io_bus = Arc::new(crate::io_bus::runtime::IoBus::new());
-        let mut queue_policy = crate::db::queue::load_policy(&db).await?;
-        if settings::get(&db, crate::db::queue::QUEUE_POLICY_SETTING)
+        let mut queue_policy = opendesk_storage::repos::queue::load_policy(&db).await?;
+        if settings::get(&db, opendesk_storage::repos::queue::QUEUE_POLICY_SETTING)
             .await?
             .is_none()
             && let Some(legacy) = settings::get(&db, QUEUE_CONCURRENCY_SETTING)
@@ -147,10 +147,10 @@ impl AppState {
                 .and_then(|value| value.as_u64())
         {
             queue_policy.max_concurrency = legacy as usize;
-            queue_policy = crate::db::queue::save_policy(&db, &queue_policy).await?;
+            queue_policy = opendesk_storage::repos::queue::save_policy(&db, &queue_policy).await?;
         }
         let task_dispatcher = Arc::new(crate::shell_queue_ports::ShellTaskDispatcher::new());
-        let scrubber = Arc::new(crate::secrets::SecretScrubber::new());
+        let scrubber = Arc::new(opendesk_storage::secrets::SecretScrubber::new());
         let queue = QueueManager::new(QueueConfig {
             pool: db.clone(),
             scrubber: scrubber.clone(),
@@ -201,8 +201,8 @@ impl AppState {
             api_port,
             api_token,
             mcp_sessions: Arc::new(crate::mcp_session::McpSessionRegistry::new()),
-            mcp_rate: Arc::new(crate::mcp_rate::McpRateLimiter::new()),
-            mcp_pool: Arc::new(crate::mcp_pool::McpPool::new()),
+            mcp_rate: Arc::new(opendesk_mcp::rate::McpRateLimiter::new()),
+            mcp_pool: Arc::new(opendesk_mcp::pool::McpPool::new()),
             listener: Mutex::new(Some(listener)),
             studio_watcher: Mutex::new(ConfigWatcher::new()),
             started_at: Utc::now(),
@@ -344,8 +344,8 @@ impl Drop for AppState {
 ///
 /// The context is cheap to clone: the pool and paths are handles, and the
 /// dispatcher reuses the same AppState.
-pub fn recipe_context(state: &Arc<AppState>) -> crate::recipe_context::RecipeContext {
-    crate::recipe_context::RecipeContext::new(
+pub fn recipe_context(state: &Arc<AppState>) -> opendesk_recipes::context::RecipeContext {
+    opendesk_recipes::context::RecipeContext::new(
         state.db.clone(),
         state.paths.clone(),
         state.events.clone(),

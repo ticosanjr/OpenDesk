@@ -5,12 +5,12 @@
 //! `cwd`. Stdout stays reserved for JSON-RPC frames.
 
 use crate::{
-    db::script_tools::{self, ScriptTool},
     error::{AppError, AppResult},
-    paths::AppPaths,
     script_tools as executor,
 };
 use anyhow::{Context, Result, anyhow};
+use opendesk_storage::paths::AppPaths;
+use opendesk_storage::repos::script_tools::{self, ScriptTool};
 use serde_json::{Value, json};
 use sqlx::SqlitePool;
 use std::collections::BTreeMap;
@@ -19,14 +19,14 @@ pub async fn run_stdio() -> Result<()> {
     let workspace_id = std::env::var("OPENDESK_WORKSPACE_ID")
         .context("OPENDESK_WORKSPACE_ID é obrigatório para o MCP de scripts")?;
     let paths = AppPaths::discover().map_err(|error| anyhow!(error.to_string()))?;
-    let pool = crate::db::init(&paths.db_path)
+    let pool = opendesk_storage::init(&paths.db_path)
         .await
         .map_err(|error| anyhow!(error.to_string()))?;
     let tools = script_tools::list_enabled(&pool, Some(&workspace_id))
         .await
         .map_err(|error| anyhow!(error.to_string()))?;
     let (definitions, by_name) = definitions(tools)?;
-    crate::mcp_server::serve_stdio("opendesk-scripts", definitions, |name, arguments| {
+    opendesk_mcp::server::serve_stdio("opendesk-scripts", definitions, |name, arguments| {
         let pool = pool.clone();
         let paths = paths.clone();
         let workspace_id = workspace_id.clone();

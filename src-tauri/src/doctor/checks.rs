@@ -1,4 +1,4 @@
-use crate::opencode_client::rest_client::RestClient;
+use opendesk_engine::opencode_client::rest_client::RestClient;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 

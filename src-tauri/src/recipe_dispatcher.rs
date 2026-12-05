@@ -1,9 +1,9 @@
 use crate::{
     api::tasks::{self, DispatchBody},
     app_state::AppState,
-    recipe_dispatch::{RecipeStepDispatcher, RecipeStepRequest},
 };
 use async_trait::async_trait;
+use opendesk_engine::recipe_dispatch::{RecipeStepDispatcher, RecipeStepRequest};
 use std::sync::Arc;
 
 pub struct ShellRecipeDispatcher {

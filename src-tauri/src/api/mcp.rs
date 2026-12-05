@@ -106,13 +106,13 @@ pub async fn rpc(
             header_role.as_str(),
         ),
     };
-    let workspace = crate::db::workspaces::get(&state.db, &workspace_id).await?;
+    let workspace = opendesk_storage::repos::workspaces::get(&state.db, &workspace_id).await?;
     let workspace_root = std::path::PathBuf::from(workspace.root_path);
-    let policy = crate::db::settings::get(&state.db, "mcp_agent_tools")
+    let policy = opendesk_storage::repos::settings::get(&state.db, "mcp_agent_tools")
         .await
         .ok()
         .flatten()
-        .and_then(|config| crate::mcp_rbac::policy_for_agent(&config, agent));
+        .and_then(|config| opendesk_mcp::rbac::policy_for_agent(&config, agent));
 
     // Notifications do not produce a JSON-RPC response.
     if request.get("id").is_none() {
@@ -157,11 +157,13 @@ pub async fn rpc(
         return Ok(response);
     }
     if is_call {
-        let config = crate::db::settings::get(&state.db, "mcp_tool_rates")
+        let config = opendesk_storage::repos::settings::get(&state.db, "mcp_tool_rates")
             .await
             .ok()
             .flatten()
-            .and_then(|value| serde_json::from_value::<crate::mcp_rate::McpRateConfig>(value).ok())
+            .and_then(|value| {
+                serde_json::from_value::<opendesk_mcp::rate::McpRateConfig>(value).ok()
+            })
             .unwrap_or_default();
         let limit = config.limit_for(agent, alvo);
         if let Err(retry) = state.mcp_rate.check(agent, alvo, limit) {

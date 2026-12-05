@@ -1,7 +1,5 @@
-use crate::{
-    config_sync::file_ops,
-    error::{AppError, AppResult},
-};
+use crate::error::{AppError, AppResult};
+use opendesk_engine::config_sync::file_ops;
 use sqlx::SqlitePool;
 use std::path::Path;
 
@@ -79,7 +77,12 @@ pub async fn forget(
                 })
                 .unwrap_or(existing.len());
             let cleaned = format!("{}{}", &existing[..start], &existing[end..]);
-            crate::config_sync::file_ops::write_text_atomic(&path, &cleaned, None, backups_dir)?;
+            opendesk_engine::config_sync::file_ops::write_text_atomic(
+                &path,
+                &cleaned,
+                None,
+                backups_dir,
+            )?;
         }
     }
     sqlx::query(

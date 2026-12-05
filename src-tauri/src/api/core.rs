@@ -1,6 +1,5 @@
 use crate::{
     app_state::AppState,
-    db::{models::DashboardStats, settings, workspaces},
     error::{AppError, AppResult},
 };
 use axum::{
@@ -13,6 +12,7 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use opendesk_storage::repos::{models::DashboardStats, settings, workspaces};
 use serde::Deserialize;
 use serde_json::json;
 use std::{sync::Arc, time::Instant};
@@ -300,7 +300,7 @@ pub(crate) async fn activate_workspace(
 
 pub(crate) async fn list_settings(
     State(state): State<Arc<AppState>>,
-) -> AppResult<Json<Vec<crate::db::models::AppSetting>>> {
+) -> AppResult<Json<Vec<opendesk_storage::repos::models::AppSetting>>> {
     Ok(Json(settings::all(&state.db).await?))
 }
 
@@ -319,7 +319,9 @@ pub(crate) async fn app_defaults(
 ) -> AppResult<Json<serde_json::Value>> {
     let workspaces_root = settings::get(&state.db, "workspaces_root")
         .await?
-        .unwrap_or_else(|| json!(crate::paths::default_workspaces_root().to_string_lossy()));
+        .unwrap_or_else(|| {
+            json!(opendesk_storage::paths::default_workspaces_root().to_string_lossy())
+        });
 
     Ok(Json(json!({
         "workspaces_root": workspaces_root,
@@ -438,7 +440,7 @@ pub(crate) async fn auth_middleware(
                 || path.contains("/sync")));
     if node_endpoint
         && let Some(token) = header_token
-        && crate::nodes::authenticate(&state.db, token)
+        && opendesk_enterprise::cluster::nodes::authenticate(&state.db, token)
             .await
             .ok()
             .flatten()
@@ -455,14 +457,14 @@ pub(crate) async fn auth_middleware(
 
     let header_ok = match header_token {
         Some(token) if token == state.api_token => true,
-        Some(token) => crate::db::auth_sessions::validate(&state.db, token)
+        Some(token) => opendesk_storage::repos::auth_sessions::validate(&state.db, token)
             .await
             .unwrap_or(false),
         None => false,
     };
     let query_ok = match query_token {
         Some(token) if token == state.api_token => true,
-        Some(token) => crate::db::auth_sessions::validate(&state.db, &token)
+        Some(token) => opendesk_storage::repos::auth_sessions::validate(&state.db, &token)
             .await
             .unwrap_or(false),
         None => false,
