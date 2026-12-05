@@ -9,7 +9,6 @@ use opendesk_storage::server_lock::ServerLock;
 use std::sync::{Arc, OnceLock};
 #[cfg(feature = "desktop")]
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
-#[cfg(feature = "desktop")]
 use tracing_subscriber::EnvFilter;
 
 static LOG_GUARD: OnceLock<tracing_appender::non_blocking::WorkerGuard> = OnceLock::new();
@@ -135,7 +134,6 @@ pub(crate) fn init_logging() {
         .try_init();
 }
 
-#[cfg(feature = "desktop")]
 /// Report a fatal startup error and leave with status 1. Headless entry points
 /// already own the process, so an explicit exit is clearer than a panic.
 fn fatal(message: String) -> ! {

@@ -49,16 +49,21 @@ pub mod passkey;
 pub mod script_tools;
 pub mod self_test;
 
+#[cfg(feature = "desktop")]
 use app_state::AppState;
 pub use mcp::{
     bridge as mcp_bridge, control as mcp_control, hub as mcp_hub, sampling as mcp_sampling,
     session as mcp_session,
 };
+#[cfg(feature = "desktop")]
 use opendesk_engine::daemon_probe::ProbeOutcome;
+#[cfg(feature = "desktop")]
 use opendesk_storage::paths::AppPaths;
+#[cfg(feature = "desktop")]
 use opendesk_storage::server_lock::ServerLock;
 #[cfg(feature = "desktop")]
 use shell_state::{RemoteShell, ShellState};
+#[cfg(feature = "desktop")]
 use std::sync::Arc;
 #[cfg(feature = "desktop")]
 use tauri::Manager;

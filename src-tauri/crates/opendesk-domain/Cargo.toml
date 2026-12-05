@@ -1,6 +1,6 @@
 [package]
 name = "opendesk-domain"
-version = "1.10.0"
+version = "2.0.0"
 description = "Pure OpenDesk domain: IDs, state machines, events and ports"
 edition = "2024"
 license = "MIT"
