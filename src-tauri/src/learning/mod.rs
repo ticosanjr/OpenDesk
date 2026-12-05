@@ -5,17 +5,11 @@
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
-#[path = "learning_capture.rs"]
 mod capture;
-#[path = "learning_lessons.rs"]
 mod lessons;
-#[path = "learning_manual.rs"]
 mod manual;
-#[path = "learning_memory.rs"]
 mod memory;
-#[path = "learning_proposals.rs"]
 mod proposals;
-#[path = "learning_settings.rs"]
 mod settings;
 
 pub use capture::*;
@@ -103,5 +97,4 @@ pub struct ScanResult {
 }
 
 #[cfg(test)]
-#[path = "learning_tests.rs"]
 mod tests;

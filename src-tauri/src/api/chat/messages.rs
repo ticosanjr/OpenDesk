@@ -107,7 +107,7 @@ pub async fn prompt_preview(
     let thread = chat_db::get_thread(&state.db, &id).await?;
     let workspace = workspaces::get(&state.db, &thread.workspace_id).await?;
     let templates = PromptTemplates::load(&state.db, Some(&thread.workspace_id)).await?;
-    let memory_bodies = crate::chat_memory::chat_memory_bodies(&state, &thread).await?;
+    let memory_bodies = crate::chat::chat_memory_bodies(&state, &thread).await?;
     let personal_body = memory_bodies.personal;
     let personal = if personal_body.is_empty() {
         String::new()

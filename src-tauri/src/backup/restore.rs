@@ -13,7 +13,7 @@ use zip::ZipArchive;
 
 use super::extract::{extract_files, extract_run_logs, read_bounded, read_manifest};
 use super::manifest::{BACKUP_VERSION, MAX_EXTRACT_BYTES, backup_path, sha256_file};
-use super::portable as secrets;
+use super::secrets;
 use super::state::{self, LEGACY_STATE_ENTRY, SECRETS_ENTRY, STATE_ENTRY, WorkspaceState};
 
 #[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]

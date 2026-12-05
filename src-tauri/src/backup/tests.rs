@@ -122,15 +122,15 @@ async fn refuses_non_empty_target_and_corrupted_archive() {
 #[test]
 fn portable_secrets_roundtrip_and_reject_wrong_password() {
     use std::collections::BTreeMap;
-    let portable = super::portable::PortableSecrets {
+    let portable = super::secrets::PortableSecrets {
         secret_store: BTreeMap::from([("smtp_ws_1".into(), "smtp-pass".into())]),
         vault: BTreeMap::from([("vault-1".into(), "vault-pass".into())]),
     };
-    let encrypted = super::portable::encrypt(&portable, "correct horse").expect("encrypt");
-    let decoded = super::portable::decrypt(&encrypted, "correct horse").expect("decrypt");
+    let encrypted = super::secrets::encrypt(&portable, "correct horse").expect("encrypt");
+    let decoded = super::secrets::decrypt(&encrypted, "correct horse").expect("decrypt");
     assert_eq!(decoded.secret_store["smtp_ws_1"], "smtp-pass");
     assert_eq!(decoded.vault["vault-1"], "vault-pass");
-    assert!(super::portable::decrypt(&encrypted, "wrong").is_err());
+    assert!(super::secrets::decrypt(&encrypted, "wrong").is_err());
 }
 
 #[tokio::test]

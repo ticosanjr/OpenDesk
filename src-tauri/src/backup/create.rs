@@ -12,7 +12,7 @@ use super::manifest::{
     BACKUP_VERSION, BackupIncludes, MANIFEST, Manifest, WorkspaceBackup, collect_files,
     sha256_file, sidecar_path, workspace_dir,
 };
-use super::portable as backup_secrets;
+use super::secrets as backup_secrets;
 use super::state::{self as backup_state, SECRETS_ENTRY, STATE_ENTRY};
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]

@@ -2,7 +2,6 @@ mod api;
 mod app_state;
 mod bootstrap;
 mod chat;
-mod chat_memory;
 mod cli;
 mod computer;
 mod control_plane;

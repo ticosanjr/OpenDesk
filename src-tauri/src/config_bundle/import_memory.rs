@@ -5,7 +5,7 @@ use serde_json::Value;
 use sqlx::SqlitePool;
 use std::collections::{BTreeMap, HashSet};
 
-use super::config_bundle_types::ImportMode;
+use super::types::ImportMode;
 use opendesk_engine::dsh_router::prompt_templates::PromptTemplates;
 
 pub(crate) async fn import_memory(

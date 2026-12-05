@@ -8,7 +8,7 @@ use std::{path::Path, process::Stdio, time::Duration};
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
-use super::{VoiceSettings, voice_http};
+use super::{VoiceSettings, http};
 
 pub(super) struct AudioOut {
     pub bytes: Vec<u8>,
@@ -314,7 +314,7 @@ pub(super) async fn speak(
             }
             "openai" => {
                 if endpoint_ready(&settings.tts_endpoint, &settings.tts_secret_ref) {
-                    return voice_http::endpoint_speech(settings, paths, text).await;
+                    return http::endpoint_speech(settings, paths, text).await;
                 }
             }
             "custom" | "say" if exists(settings.tts_command.trim()) => {
@@ -437,7 +437,7 @@ pub(super) async fn transcribe(
                 }
             }
             "openai" if endpoint_ready(&settings.stt_endpoint, &settings.stt_secret_ref) => {
-                match voice_http::endpoint_transcribe(settings, paths, bytes, mime).await {
+                match http::endpoint_transcribe(settings, paths, bytes, mime).await {
                     Ok(value) => return Ok(value),
                     Err(error) => last_error = Some(error),
                 }

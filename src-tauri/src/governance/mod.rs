@@ -5,13 +5,9 @@
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
-#[path = "governance_goals.rs"]
 mod goals;
-#[path = "governance_heartbeat.rs"]
 mod heartbeat;
-#[path = "governance_metrics.rs"]
 mod metrics;
-#[path = "governance_profiles.rs"]
 mod profiles;
 
 pub use goals::*;
@@ -108,5 +104,4 @@ pub struct AgentPerformance {
 }
 
 #[cfg(test)]
-#[path = "governance_tests.rs"]
 mod tests;

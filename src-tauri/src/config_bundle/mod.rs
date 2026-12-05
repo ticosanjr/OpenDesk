@@ -4,26 +4,22 @@ use opendesk_storage::repos::{budget, queue, workspaces};
 use serde_json::Value;
 use sqlx::SqlitePool;
 
-#[path = "config_bundle_types.rs"]
-pub mod config_bundle_types;
-#[path = "config_bundle_export.rs"]
 mod export;
-#[path = "config_bundle_import_memory.rs"]
 mod import_memory;
-#[path = "config_bundle_import_ops.rs"]
 mod import_ops;
+mod types;
 
-pub use config_bundle_types::{
-    BundleSections, ConfigBundle, ExportRequest, ImportMode, ImportRequest, PreviewReport,
-    SectionPreview,
-};
 pub use export::export;
 use export::{entries, memory_path};
 pub(crate) use import_memory::{import_memory, import_personal_context, import_prompts};
 use import_ops::{import_automation, import_governance, import_learning, import_router};
+pub use types::{
+    BundleSections, ConfigBundle, ExportRequest, ImportMode, ImportRequest, PreviewReport,
+    SectionPreview,
+};
 
-pub const SCHEMA_VERSION: u32 = config_bundle_types::SCHEMA_VERSION;
-pub const MAX_BUNDLE_BYTES: usize = config_bundle_types::MAX_BUNDLE_BYTES;
+pub const SCHEMA_VERSION: u32 = types::SCHEMA_VERSION;
+pub const MAX_BUNDLE_BYTES: usize = types::MAX_BUNDLE_BYTES;
 
 const SECTION_NAMES: [&str; 10] = [
     "memory_md",
@@ -268,5 +264,4 @@ pub fn section_names() -> &'static [&'static str] {
 }
 
 #[cfg(test)]
-#[path = "config_bundle_tests.rs"]
 mod tests;

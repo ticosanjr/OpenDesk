@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use sqlx::SqlitePool;
 
 use super::SCHEMA_VERSION;
-use super::config_bundle_types::{BundleSections, ConfigBundle, ExportRequest};
+use super::types::{BundleSections, ConfigBundle, ExportRequest};
 use super::wanted;
 
 pub(super) fn sanitize(value: &mut Value) {

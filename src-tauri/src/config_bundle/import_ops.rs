@@ -3,7 +3,7 @@ use opendesk_storage::repos::{channels, io_bus, router};
 use serde_json::Value;
 use sqlx::SqlitePool;
 
-use super::config_bundle_types::ImportMode;
+use super::types::ImportMode;
 
 pub(super) async fn import_learning(
     pool: &SqlitePool,

@@ -3,7 +3,7 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use super::CANCEL_MESSAGE;
-use super::chat_parse::{turn_has_idle, turn_has_text, turn_signature};
+use super::parse::{turn_has_idle, turn_has_text, turn_signature};
 
 /// Waits for the current turn to finish before reading the answer. OpenCode's
 /// prompt endpoint is asynchronous; reading the message list immediately used

@@ -31,18 +31,18 @@ pub struct ChatAttachmentMeta {
     pub source: Option<String>,
 }
 
-#[path = "chat_parse.rs"]
-mod chat_parse;
+mod parse;
 
-pub use chat_parse::ChatUsage;
-use chat_parse::*;
+mod memory;
+pub(crate) use memory::chat_memory_bodies;
+pub use parse::ChatUsage;
+use parse::*;
 
-#[path = "chat/chat_turn.rs"]
 mod chat_turn;
 use chat_turn::wait_for_turn;
 
 #[cfg(test)]
-#[path = "chat/chat_tests.rs"]
+#[cfg(test)]
 mod chat_tests;
 
 #[derive(Debug, Clone, Serialize)]
@@ -148,7 +148,7 @@ pub async fn send_message_with_metadata(
     )
     .await
     .unwrap_or_default();
-    let memory_bodies = crate::chat_memory::chat_memory_bodies(state, &thread)
+    let memory_bodies = self::memory::chat_memory_bodies(state, &thread)
         .await
         .unwrap_or_default();
     let personal_body = memory_bodies.personal;

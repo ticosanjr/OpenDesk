@@ -4,13 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
-#[path = "updates_check.rs"]
 mod check;
-#[path = "updates_download.rs"]
 mod download;
-#[path = "updates_install.rs"]
 mod install;
-#[path = "updates_platform.rs"]
 mod platform;
 
 pub use check::*;
@@ -65,5 +61,4 @@ pub struct DownloadResult {
 }
 
 #[cfg(test)]
-#[path = "updates_tests.rs"]
 mod tests;

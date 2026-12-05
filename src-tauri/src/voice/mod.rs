@@ -13,10 +13,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::time::Instant;
 
-#[path = "voice_engines.rs"]
 mod engines;
-#[path = "voice_http.rs"]
-mod voice_http;
+mod http;
 
 pub const VOICE_SETTING: &str = "voice_settings";
 const MAX_AUDIO_BYTES: usize = 25 * 1024 * 1024;
