@@ -103,15 +103,15 @@ pub(super) async fn probe_live(
         });
     }
 
-    let telegram = crate::integrations::telegram::load(pool).await.ok();
-    let telegram_token = crate::integrations::telegram::token(&secrets);
-    probes.push(
-        probe_telegram(
-            telegram_token,
-            telegram.as_ref().map(|config| config.enabled),
-        )
-        .await,
-    );
+    let telegram_input = crate::integrations::telegram::bots::probe_input(pool, secrets.as_ref())
+        .await
+        .ok()
+        .flatten();
+    let (telegram_token, telegram_enabled) = match telegram_input {
+        Some((token, enabled)) => (Some(token), Some(enabled)),
+        None => (None, None),
+    };
+    probes.push(probe_telegram(telegram_token, telegram_enabled).await);
 
     let signal = crate::integrations::signal::load(pool).await.ok();
     probes.push(probe_signal(signal).await);

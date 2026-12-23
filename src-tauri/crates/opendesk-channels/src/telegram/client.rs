@@ -9,6 +9,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::config::{load, resolve_recipients, token_for_parts};
+use super::error::{TelegramError, TelegramErrorKind};
 use super::parse::{chunks, parse_updates, truncate};
 use super::types::{BotInfo, TelegramUpdate};
 
@@ -318,8 +319,23 @@ pub async fn get_updates(token: &str, offset: i64) -> AppResult<Vec<TelegramUpda
     Ok(parse_updates(&value))
 }
 
+/// Classified long-polling request used by the multi-bot supervisor.
+pub async fn get_updates_detailed(
+    token: &str,
+    offset: i64,
+) -> Result<Vec<TelegramUpdate>, TelegramError> {
+    let value = get_updates_value_detailed(token, offset).await?;
+    Ok(parse_updates(&value))
+}
+
 /// Raw form used by the I/O bus bridge, which keeps its own update handler.
 pub async fn get_updates_value(token: &str, offset: i64) -> AppResult<Value> {
+    get_updates_value_detailed(token, offset)
+        .await
+        .map_err(Into::into)
+}
+
+pub async fn get_updates_value_detailed(token: &str, offset: i64) -> Result<Value, TelegramError> {
     let response = client()
         .post(api_url(token, "getUpdates"))
         .json(&json!({
@@ -329,26 +345,68 @@ pub async fn get_updates_value(token: &str, offset: i64) -> AppResult<Value> {
         }))
         .send()
         .await
-        .map_err(|_| AppError::Daemon("Telegram: falha de rede no long polling".into()))?;
-    parse_response("getUpdates", response).await
+        .map_err(|_| TelegramError::network("Telegram: falha de rede no long polling"))?;
+    parse_response_detailed("getUpdates", response).await
 }
 
 async fn parse_response(method: &str, response: reqwest::Response) -> AppResult<Value> {
-    let status = response.status();
-    let value: Value = response
-        .json()
+    parse_response_detailed(method, response)
         .await
-        .map_err(|_| AppError::Daemon(format!("Telegram {method}: resposta inválida")))?;
+        .map_err(Into::into)
+}
+
+async fn parse_response_detailed(
+    method: &str,
+    response: reqwest::Response,
+) -> Result<Value, TelegramError> {
+    let status = response.status();
+    let value: Value = response.json().await.map_err(|_| {
+        TelegramError::new(
+            TelegramErrorKind::Api,
+            format!("Telegram {method}: resposta inválida"),
+        )
+    })?;
     if !status.is_success() || value.get("ok").and_then(Value::as_bool) != Some(true) {
         let description = value
             .get("description")
             .and_then(Value::as_str)
             .unwrap_or("erro desconhecido");
-        return Err(AppError::Daemon(format!(
-            "Telegram {method} falhou ({status}): {description}"
-        )));
+        let code = value
+            .get("error_code")
+            .and_then(Value::as_i64)
+            .unwrap_or(i64::from(status.as_u16()));
+        let retry_after = value
+            .pointer("/parameters/retry_after")
+            .and_then(Value::as_u64);
+        let kind = classify_error(code, description, retry_after);
+        return Err(TelegramError {
+            kind,
+            message: format!("Telegram {method} falhou ({status}): {description}"),
+            retry_after,
+        });
     }
     Ok(value.get("result").cloned().unwrap_or(Value::Null))
+}
+
+pub(super) fn classify_error(
+    code: i64,
+    description: &str,
+    retry_after: Option<u64>,
+) -> TelegramErrorKind {
+    let lower = description.to_lowercase();
+    if code == 429 || retry_after.is_some() {
+        return TelegramErrorKind::RateLimited;
+    }
+    if code == 401 || code == 404 {
+        return TelegramErrorKind::InvalidToken;
+    }
+    if code == 409 && lower.contains("webhook") {
+        return TelegramErrorKind::WebhookActive;
+    }
+    if code == 409 {
+        return TelegramErrorKind::Conflict;
+    }
+    TelegramErrorKind::Api
 }
 
 fn api_url(token: &str, method: &str) -> String {

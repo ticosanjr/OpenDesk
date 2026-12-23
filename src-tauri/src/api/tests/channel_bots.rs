@@ -310,3 +310,127 @@ async fn two_groups_get_isolated_threads_and_sessions() {
     assert_eq!(threads[0].1.as_deref(), Some("ses-trabalho"));
     assert_eq!(threads[1].1.as_deref(), Some("ses-hobbies"));
 }
+
+#[tokio::test]
+async fn discovery_records_chats_without_executing_until_allowlisted() {
+    use crate::integrations::telegram::TelegramConfig;
+    use opendesk_channels::telegram::{IncomingTelegram, TelegramUpdate};
+
+    let ctx = test_support::context().await;
+    let bot_token = token("g");
+    let (status, created) = call(
+        &ctx,
+        Method::POST,
+        "/api/channels/bots",
+        Some(json!({
+            "workspace_id": ctx.workspace_id,
+            "channel": "telegram",
+            "name": "Descoberta",
+            "enabled": false,
+            "token": bot_token,
+            "allowlist": []
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{created}");
+    let bot_id = created["id"].as_str().expect("id").to_string();
+    let bot = opendesk_storage::repos::channel_bots::get_bot(&ctx.state.db, &bot_id)
+        .await
+        .expect("bot");
+    let config = TelegramConfig {
+        enabled: true,
+        allowlist: vec![],
+        workspace_id: Some(ctx.workspace_id.clone()),
+        agent: "build".into(),
+    };
+    let message = |update_id: i64, text: &str| {
+        TelegramUpdate::Message(IncomingTelegram {
+            update_id,
+            message_id: update_id,
+            chat_id: "-1009".into(),
+            username: Some("alice".into()),
+            chat_title: Some("Grupo".into()),
+            text: text.into(),
+            file: None,
+        })
+    };
+    crate::integrations::telegram::handle_bot_update(
+        &ctx.state,
+        &bot,
+        &config,
+        &bot_token,
+        message(1, "oi"),
+    )
+    .await
+    .expect("ignored");
+
+    let (status, chats) = call(
+        &ctx,
+        Method::GET,
+        &format!("/api/channels/bots/{bot_id}/chats"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{chats}");
+    let chats = chats.as_array().expect("chats");
+    assert_eq!(chats.len(), 1);
+    assert_eq!(chats[0]["external_chat_id"], "-1009");
+    assert_eq!(chats[0]["title"], "Grupo");
+    assert_eq!(chats[0]["username"], "alice");
+    assert!(
+        opendesk_storage::repos::channel_bots::list_contexts(&ctx.state.db, &bot_id)
+            .await
+            .expect("contexts")
+            .is_empty()
+    );
+    let threads: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM conversations WHERE source = 'telegram'")
+            .fetch_one(&ctx.state.db)
+            .await
+            .expect("threads");
+    assert_eq!(threads, 0);
+
+    let (status, updated) = call(
+        &ctx,
+        Method::PUT,
+        &format!("/api/channels/bots/{bot_id}/allowlist"),
+        Some(json!({ "allowlist": ["-1009", "@alice", "-1009"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["allowlist"].as_array().expect("allowlist").len(), 2);
+
+    crate::integrations::telegram::handle_bot_update(
+        &ctx.state,
+        &bot,
+        &config,
+        &bot_token,
+        message(2, "oi de novo"),
+    )
+    .await
+    .expect("allowed update");
+    let contexts = opendesk_storage::repos::channel_bots::list_contexts(&ctx.state.db, &bot_id)
+        .await
+        .expect("contexts");
+    assert_eq!(contexts.len(), 1);
+    assert_eq!(contexts[0].external_chat_id, "-1009");
+    let external = format!("telegram:{bot_id}:-1009");
+    let stored: Option<String> = sqlx::query_scalar(
+        "SELECT external_id FROM conversations WHERE source = 'telegram' AND external_id = ?",
+    )
+    .bind(&external)
+    .fetch_optional(&ctx.state.db)
+    .await
+    .expect("thread");
+    assert_eq!(stored.as_deref(), Some(external.as_str()));
+
+    let (status, cleared) = call(
+        &ctx,
+        Method::PUT,
+        &format!("/api/channels/bots/{bot_id}/allowlist"),
+        Some(json!({ "allowlist": [] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{cleared}");
+    assert_eq!(cleared["allowlist"].as_array().expect("allowlist").len(), 0);
+}

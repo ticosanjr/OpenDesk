@@ -83,30 +83,28 @@ pub async fn test_notification(
             })))
         }
         "telegram" => {
-            let config = telegram::load(&state.db).await?;
-            if !config.enabled {
-                return Err(AppError::BadRequest(
-                    "Telegram não está habilitado neste OpenDesk".into(),
-                ));
-            }
-            let token = telegram::token_for(&state).await?;
-            let mut recipients =
+            let requested =
                 split_recipients(schedule.notify_telegram_recipients.as_deref().unwrap_or(""));
-            if recipients.is_empty() {
-                recipients = config.allowlist.clone();
-            }
-            let recipients = telegram::resolve_recipients(&state.db, &recipients).await;
-            if recipients.is_empty() {
+            let requested = (!requested.is_empty()).then_some(requested.as_slice());
+            let targets = telegram::bots::workspace_targets(
+                &state.db,
+                &state.secrets,
+                &schedule.workspace_id,
+                requested,
+            )
+            .await?;
+            if targets.is_empty() {
                 return Err(AppError::BadRequest(
-                    "a rotina não tem destinatários Telegram conhecidos".into(),
+                    "Telegram não está habilitado ou sem destinatários conhecidos neste workspace"
+                        .into(),
                 ));
             }
             let message = format!("[OpenDesk] Teste da rotina {}", schedule.name);
-            for recipient in &recipients {
-                telegram::send_text(&token, recipient, &message).await?;
+            for target in &targets {
+                telegram::send_text(&target.token, &target.chat_id, &message).await?;
             }
             Ok(Json(serde_json::json!({
-                "sent": recipients.len(),
+                "sent": targets.len(),
                 "channel": "telegram"
             })))
         }

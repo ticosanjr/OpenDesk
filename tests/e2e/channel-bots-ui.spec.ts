@@ -20,9 +20,10 @@ test("workspace bots create isolated group contexts", async ({ page, request }) 
   expect(created.ok()).toBeTruthy();
 
   await page.goto("/#/integrations?section=telegram");
-  await expect(page.getByText("Bots de Telegram")).toBeVisible();
+  await expect(page.getByText("Telegram (celular)")).toBeVisible();
   await expect(page.getByText(workspace.name).first()).toBeVisible();
   await expect(page.getByText("Bot E2E")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chats", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Contextos (0)" }).click();
   await expect(page.getByText("Contextos de Bot E2E")).toBeVisible();

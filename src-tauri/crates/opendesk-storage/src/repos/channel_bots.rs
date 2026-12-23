@@ -5,6 +5,13 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 use uuid::Uuid;
 
+pub use super::channel_bot_chats::{
+    ChannelSeenChat, get_seen_chat, list_seen_chats, upsert_seen_chat,
+};
+pub use super::channel_bot_state::{
+    set_allowlist, set_config_json, set_enabled, set_secret_ref, set_status, touch_checked,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct ChannelBot {
     pub id: String,
@@ -250,25 +257,6 @@ pub async fn delete_bot(pool: &SqlitePool, id: &str) -> AppResult<()> {
     Ok(())
 }
 
-pub async fn set_status(
-    pool: &SqlitePool,
-    id: &str,
-    status: &str,
-    last_error: Option<&str>,
-) -> AppResult<()> {
-    sqlx::query(
-        "UPDATE channel_bots SET status = ?, last_error = ?,
-            last_checked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
-            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
-    )
-    .bind(status)
-    .bind(last_error)
-    .bind(id)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
 pub async fn list_contexts(pool: &SqlitePool, bot_id: &str) -> AppResult<Vec<ChannelChatContext>> {
     let query = format!(
         "SELECT {CONTEXT_COLUMNS} FROM channel_chat_contexts WHERE bot_id = ? ORDER BY title"
@@ -442,38 +430,10 @@ pub async fn count_bots(pool: &SqlitePool) -> AppResult<i64> {
     )
 }
 
-pub async fn set_secret_ref(
-    pool: &SqlitePool,
-    id: &str,
-    secret_ref: Option<&str>,
-) -> AppResult<()> {
-    sqlx::query(
-        "UPDATE channel_bots SET secret_ref = ?,
-            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
-    )
-    .bind(secret_ref)
-    .bind(id)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
 pub async fn list_all(pool: &SqlitePool) -> AppResult<Vec<ChannelBot>> {
     let query =
         format!("SELECT {BOT_COLUMNS} FROM channel_bots ORDER BY workspace_id, channel, name");
     Ok(sqlx::query_as::<_, ChannelBot>(&query)
         .fetch_all(pool)
         .await?)
-}
-
-pub async fn set_enabled(pool: &SqlitePool, id: &str, enabled: bool) -> AppResult<()> {
-    sqlx::query(
-        "UPDATE channel_bots SET enabled = ?,
-            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
-    )
-    .bind(enabled)
-    .bind(id)
-    .execute(pool)
-    .await?;
-    Ok(())
 }

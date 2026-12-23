@@ -1,0 +1,13 @@
+{
+  "name": "OpenDesk",
+  "version": "2.1.0",
+  "platform": "linux-x86_64",
+  "built_at": "2026-12-23T14:38:18.800Z",
+  "artifacts": [
+    "OpenDesk-2.1.0-1.x86_64.rpm",
+    "OpenDesk_2.1.0_amd64.AppImage",
+    "OpenDesk_2.1.0_amd64.deb",
+    "opendesk-linux-x86_64",
+    "opendeskd-linux-x86_64"
+  ]
+}

@@ -16,12 +16,11 @@ impl RunNotifier for ShellRunNotifier {
             pool,
             secrets,
             workspace_id,
-            run_id,
+            run_id: _,
             action,
             resources,
             request_id,
         } = notice;
-        let _ = (workspace_id, run_id);
         if let Ok(config) = integrations::signal::load(pool).await
             && config.enabled
             && !config.account.trim().is_empty()
@@ -43,12 +42,13 @@ impl RunNotifier for ShellRunNotifier {
             }
         }
 
-        if let Ok(config) = integrations::telegram::load(pool).await
-            && config.enabled
-            && integrations::telegram::token(secrets).is_some()
+        if let Ok(summary) =
+            integrations::telegram::bots::workspace_summary(pool, secrets, workspace_id).await
+            && summary.configured
         {
             let pool = pool.clone();
             let secrets = secrets.clone();
+            let workspace_id = workspace_id.to_string();
             let action = action.to_string();
             let resources = resources.to_vec();
             let request_id = request_id.to_string();
@@ -56,6 +56,7 @@ impl RunNotifier for ShellRunNotifier {
                 let _ = integrations::telegram::notify_permission(
                     &pool,
                     &secrets,
+                    &workspace_id,
                     &action,
                     &resources,
                     &request_id,

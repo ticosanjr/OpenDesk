@@ -8,14 +8,17 @@ use crate::{
     error::{AppError, AppResult},
     integrations::{
         signal::{self as signal_bridge, SignalBridge},
-        telegram,
+        telegram::{self, bots},
     },
 };
 use opendesk_channels::{
     signal::SignalConfig,
-    telegram::{TelegramConfig, TelegramUpdate, delete_webhook, get_me, get_updates},
+    telegram::{
+        TelegramConfig, TelegramErrorKind, TelegramUpdate, delete_webhook, get_me,
+        get_updates_detailed,
+    },
 };
-use opendesk_storage::repos::{channel_bots, settings};
+use opendesk_storage::repos::{channel_bots, settings, workspaces};
 use serde_json::json;
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::{sync::Mutex, task::JoinHandle};
@@ -52,65 +55,40 @@ impl BotSupervisor {
             .any(|handle| handle.channel == channel && !handle.task.is_finished())
     }
 
-    /// Seeds legacy global Telegram/Signal settings into `channel_bots` once.
+    /// Migrates legacy global Telegram/Signal settings into `channel_bots` and
+    /// retires the legacy Telegram keys. Runs on every boot and is idempotent.
     pub async fn seed_legacy(state: &Arc<AppState>) -> AppResult<()> {
-        if channel_bots::count_bots(&state.db).await? > 0 {
-            return Ok(());
-        }
-        let workspace_id = settings::active_workspace_id(&state.db)
+        migrate_legacy_telegram(state).await?;
+        let has_signal = channel_bots::list_all(&state.db)
             .await?
-            .unwrap_or_else(|| "default".into());
-
-        let telegram_config = telegram::load(&state.db).await?;
-        if telegram_config.enabled
-            && let Some(token) = telegram::token(&state.secrets)
-            && !telegram_config.allowlist.is_empty()
-        {
-            let workspace = telegram_config
-                .workspace_id
-                .clone()
-                .unwrap_or(workspace_id.clone());
-            let bot = channel_bots::create_bot(
-                &state.db,
-                &workspace,
-                channel_bots::ChannelBotInput {
-                    channel: "telegram".into(),
-                    name: "Telegram principal".into(),
-                    enabled: true,
-                    allowlist: telegram_config.allowlist.clone(),
-                    default_agent: Some(telegram_config.agent.clone()),
-                    ..Default::default()
-                },
-                Some(String::new()),
-            )
-            .await?;
-            state
-                .secrets
-                .set("channel_bot", &bot.id, &token)
-                .map_err(AppError::from)?;
-            channel_bots::set_secret_ref(&state.db, &bot.id, Some(&bot.id)).await?;
-        }
-
-        let signal_config = signal_bridge::load(&state.db).await?;
-        if signal_config.enabled && !signal_config.account.trim().is_empty() {
-            let workspace = signal_config.workspace_id.clone().unwrap_or(workspace_id);
-            let config = serde_json::to_string(&signal_config)
-                .map_err(|error| AppError::Internal(error.to_string()))?;
-            channel_bots::create_bot(
-                &state.db,
-                &workspace,
-                channel_bots::ChannelBotInput {
-                    channel: "signal".into(),
-                    name: "Signal principal".into(),
-                    enabled: true,
-                    config_json: Some(config),
-                    allowlist: signal_config.allowlist.clone(),
-                    default_agent: Some(signal_config.agent.clone()),
-                    ..Default::default()
-                },
-                None,
-            )
-            .await?;
+            .iter()
+            .any(|bot| bot.channel == "signal");
+        if !has_signal {
+            let signal_config = signal_bridge::load(&state.db).await?;
+            if signal_config.enabled && !signal_config.account.trim().is_empty() {
+                let workspace_id = signal_config
+                    .workspace_id
+                    .clone()
+                    .or(settings::active_workspace_id(&state.db).await?)
+                    .unwrap_or_else(|| "default".into());
+                let config = serde_json::to_string(&signal_config)
+                    .map_err(|error| AppError::Internal(error.to_string()))?;
+                channel_bots::create_bot(
+                    &state.db,
+                    &workspace_id,
+                    channel_bots::ChannelBotInput {
+                        channel: "signal".into(),
+                        name: "Signal principal".into(),
+                        enabled: true,
+                        config_json: Some(config),
+                        allowlist: signal_config.allowlist.clone(),
+                        default_agent: Some(signal_config.agent.clone()),
+                        ..Default::default()
+                    },
+                    None,
+                )
+                .await?;
+            }
         }
         Ok(())
     }
@@ -155,12 +133,7 @@ impl BotSupervisor {
         state: Arc<AppState>,
         bot: channel_bots::ChannelBot,
     ) -> AppResult<()> {
-        let token = match state
-            .secrets
-            .get("channel_bot", &bot.id)?
-            .map(|value| value.trim().to_string())
-            .filter(|value| !value.is_empty())
-        {
+        let token = match bots::bot_token(&state.secrets, &bot.id)? {
             Some(token) => token,
             None => {
                 let message = "token do bot não configurado";
@@ -173,22 +146,26 @@ impl BotSupervisor {
             channel_bots::set_status(&state.db, &bot.id, "error", Some(message)).await?;
             return Err(AppError::BadRequest(message.into()));
         }
-        let allowlist = parse_allowlist(&bot.allowlist_json)?;
-        if allowlist.is_empty() {
-            let message = "a allowlist do bot está vazia";
-            channel_bots::set_status(&state.db, &bot.id, "error", Some(message)).await?;
-            return Err(AppError::BadRequest(message.into()));
-        }
-        if let Err(error) = get_me(&token).await {
-            let message = format!("token do Telegram inválido: {error}");
-            channel_bots::set_status(&state.db, &bot.id, "error", Some(&message)).await?;
-            return Err(AppError::BadRequest(message));
-        }
+        let info = match get_me(&token).await {
+            Ok(info) => info,
+            Err(error) => {
+                let text = error.to_string();
+                let message =
+                    if text.contains("401") || text.to_lowercase().contains("unauthorized") {
+                        "token do Telegram inválido ou revogado".to_string()
+                    } else {
+                        format!("não foi possível validar o token do Telegram: {text}")
+                    };
+                channel_bots::set_status(&state.db, &bot.id, "error", Some(&message)).await?;
+                return Err(AppError::BadRequest(message));
+            }
+        };
         if let Err(error) = delete_webhook(&token).await {
             let message = format!("não foi possível liberar o long polling: {error}");
             channel_bots::set_status(&state.db, &bot.id, "error", Some(&message)).await?;
             return Err(AppError::Daemon(message));
         }
+        bots::remember_identity(&state.db, &bot.id, &info).await?;
 
         let cancel = CancellationToken::new();
         let task = tokio::spawn(run_telegram(
@@ -220,7 +197,7 @@ impl BotSupervisor {
         config.enabled = true;
         config.workspace_id = Some(bot.workspace_id.clone());
         config.agent = bot.default_agent.clone();
-        config.allowlist = parse_allowlist(&bot.allowlist_json)?;
+        config.allowlist = bots::parse_allowlist(&bot.allowlist_json);
         let bridge = Arc::new(SignalBridge::default());
         match bridge
             .start_for_bot(state.clone(), bot.clone(), config)
@@ -277,6 +254,101 @@ impl BotSupervisor {
     }
 }
 
+async fn migrate_legacy_telegram(state: &Arc<AppState>) -> AppResult<()> {
+    let legacy_setting = settings::get(&state.db, "telegram_config").await?;
+    let legacy_config = telegram::load(&state.db).await?;
+    let legacy_token = telegram::token(&state.secrets);
+    if legacy_setting.is_none() && legacy_token.is_none() {
+        return Ok(());
+    }
+    let workspace_id = match legacy_config.workspace_id.clone() {
+        Some(id) if workspaces::get(&state.db, &id).await.is_ok() => id,
+        _ => match settings::active_workspace_id(&state.db).await? {
+            Some(id) => id,
+            None => match workspaces::list(&state.db).await?.first() {
+                Some(workspace) => workspace.id.clone(),
+                None => return Ok(()),
+            },
+        },
+    };
+    let existing = channel_bots::list_bots(&state.db, &workspace_id, Some("telegram"))
+        .await?
+        .into_iter()
+        .next();
+    let bot = match existing {
+        Some(bot) => {
+            let same_token = match legacy_token.as_deref() {
+                Some(token) => bots::bot_token(&state.secrets, &bot.id)?.as_deref() == Some(token),
+                None => true,
+            };
+            if !same_token {
+                tracing::warn!(
+                    bot_id = %bot.id,
+                    "legacy Telegram config differs from existing bot; keeping legacy keys inert"
+                );
+                return Ok(());
+            }
+            bot
+        }
+        None => {
+            let bot = channel_bots::create_bot(
+                &state.db,
+                &workspace_id,
+                channel_bots::ChannelBotInput {
+                    channel: "telegram".into(),
+                    name: "Telegram principal".into(),
+                    enabled: legacy_config.enabled,
+                    allowlist: legacy_config.allowlist.clone(),
+                    default_agent: Some(if legacy_config.agent.trim().is_empty() {
+                        "build".into()
+                    } else {
+                        legacy_config.agent.clone()
+                    }),
+                    ..Default::default()
+                },
+                legacy_token.as_ref().map(|_| String::new()),
+            )
+            .await?;
+            if let Some(token) = legacy_token.as_deref() {
+                state.secrets.set("channel_bot", &bot.id, token)?;
+                channel_bots::set_secret_ref(&state.db, &bot.id, Some(&bot.id)).await?;
+            }
+            bot
+        }
+    };
+    for chat in telegram::known_chats(&state.db).await {
+        let chat_type = if chat.chat_id.starts_with('-') {
+            "group"
+        } else {
+            "private"
+        };
+        let _ = channel_bots::upsert_seen_chat(
+            &state.db,
+            &bot.id,
+            &chat.chat_id,
+            chat_type,
+            chat.title.as_deref().unwrap_or(""),
+            chat.username.as_deref(),
+        )
+        .await;
+    }
+    if let Some(offset) = settings::get(&state.db, telegram::OFFSET_KEY).await?
+        && settings::get(&state.db, &bots::offset_key(&bot.id))
+            .await?
+            .is_none()
+    {
+        let _ = settings::set(&state.db, &bots::offset_key(&bot.id), &offset).await;
+    }
+    sqlx::query(
+        "DELETE FROM app_settings WHERE key IN
+            ('telegram_config', 'telegram_chats', 'telegram_last_update_id')",
+    )
+    .execute(&state.db)
+    .await?;
+    let _ = state.secrets.delete("telegram", "bot_token");
+    Ok(())
+}
+
 async fn run_telegram(
     state: Arc<AppState>,
     bot: channel_bots::ChannelBot,
@@ -285,11 +357,11 @@ async fn run_telegram(
 ) {
     let config = TelegramConfig {
         enabled: true,
-        allowlist: parse_allowlist(&bot.allowlist_json).unwrap_or_default(),
+        allowlist: bots::parse_allowlist(&bot.allowlist_json),
         workspace_id: Some(bot.workspace_id.clone()),
         agent: bot.default_agent.clone(),
     };
-    let offset_key = format!("telegram_bot_offset:{}", bot.id);
+    let offset_key = bots::offset_key(&bot.id);
     let mut offset = settings::get(&state.db, &offset_key)
         .await
         .ok()
@@ -297,15 +369,18 @@ async fn run_telegram(
         .and_then(|value| value.as_i64())
         .unwrap_or(0);
     let mut backoff = 2u64;
+    let mut degraded: Option<String> = None;
     loop {
         let result = tokio::select! {
             _ = cancel.cancelled() => return,
-            result = get_updates(&token, offset) => result,
+            result = get_updates_detailed(&token, offset) => result,
         };
         match result {
             Ok(updates) => {
                 backoff = 2;
-                let _ = channel_bots::set_status(&state.db, &bot.id, "running", None).await;
+                if degraded.take().is_some() {
+                    let _ = channel_bots::set_status(&state.db, &bot.id, "running", None).await;
+                }
                 for update in updates {
                     let update_id = match &update {
                         TelegramUpdate::Message(message) => message.update_id,
@@ -320,13 +395,59 @@ async fn run_telegram(
                     let _ = settings::set(&state.db, &offset_key, &json!(offset)).await;
                 }
             }
-            Err(error) => {
-                let _ =
-                    channel_bots::set_status(&state.db, &bot.id, "error", Some(&error.to_string()))
+            Err(error) if error.kind == TelegramErrorKind::InvalidToken => {
+                let message = error.action_message();
+                let _ = channel_bots::set_status(&state.db, &bot.id, "error", Some(&message)).await;
+                tracing::error!(bot_id = %bot.id, "Telegram bot polling stopped: {message}");
+                return;
+            }
+            Err(error) if error.kind == TelegramErrorKind::WebhookActive => {
+                if delete_webhook(&token).await.is_ok() {
+                    degraded = None;
+                    let _ = channel_bots::set_status(&state.db, &bot.id, "running", None).await;
+                    if !sleep_or_cancel(&cancel, Duration::from_secs(1)).await {
+                        return;
+                    }
+                    continue;
+                }
+                let message = error.action_message();
+                let _ = channel_bots::set_status(&state.db, &bot.id, "error", Some(&message)).await;
+                degraded = Some(message);
+                if !sleep_or_cancel(&cancel, backoff_duration(backoff.max(15))).await {
+                    return;
+                }
+                backoff = (backoff * 2).min(120);
+            }
+            Err(error) if error.kind == TelegramErrorKind::Conflict => {
+                let message = error.action_message();
+                let _ = channel_bots::set_status(&state.db, &bot.id, "error", Some(&message)).await;
+                degraded = Some(message);
+                if !sleep_or_cancel(&cancel, backoff_duration(backoff.max(15))).await {
+                    return;
+                }
+                backoff = (backoff * 2).min(120);
+            }
+            Err(error) if error.kind == TelegramErrorKind::RateLimited => {
+                let wait = error.retry_after.unwrap_or(3).clamp(1, 300);
+                let message = error.action_message();
+                if degraded.as_deref() != Some(message.as_str()) {
+                    let _ = channel_bots::set_status(&state.db, &bot.id, "running", Some(&message))
                         .await;
-                tokio::select! {
-                    _ = cancel.cancelled() => return,
-                    _ = tokio::time::sleep(Duration::from_secs(backoff)) => {}
+                    degraded = Some(message);
+                }
+                if !sleep_or_cancel(&cancel, Duration::from_secs(wait)).await {
+                    return;
+                }
+            }
+            Err(error) => {
+                let message = format!("{} — reconectando", error.action_message());
+                if degraded.as_deref() != Some(message.as_str()) {
+                    let _ = channel_bots::set_status(&state.db, &bot.id, "running", Some(&message))
+                        .await;
+                    degraded = Some(message);
+                }
+                if !sleep_or_cancel(&cancel, backoff_duration(backoff)).await {
+                    return;
                 }
                 backoff = (backoff * 2).min(60);
             }
@@ -334,7 +455,18 @@ async fn run_telegram(
     }
 }
 
-fn parse_allowlist(raw: &str) -> AppResult<Vec<String>> {
-    serde_json::from_str(raw)
-        .map_err(|error| AppError::BadRequest(format!("allowlist inválida: {error}")))
+fn backoff_duration(base_secs: u64) -> Duration {
+    let jitter_ms = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.subsec_millis() as u64)
+        .unwrap_or(0))
+        % 1000;
+    Duration::from_secs(base_secs) + Duration::from_millis(jitter_ms)
+}
+
+async fn sleep_or_cancel(cancel: &CancellationToken, duration: Duration) -> bool {
+    tokio::select! {
+        _ = cancel.cancelled() => false,
+        _ = tokio::time::sleep(duration) => true,
+    }
 }

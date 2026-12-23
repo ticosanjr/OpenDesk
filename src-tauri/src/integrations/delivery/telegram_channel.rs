@@ -12,22 +12,18 @@ pub(super) async fn deliver_telegram(
     artifact: Option<&artifacts::ArtifactProvenance>,
     schedule: &schedules::Schedule,
 ) -> AppResult<()> {
-    let config = telegram::load(pool).await?;
-    let Some(token) = telegram::token(secrets) else {
-        tracing::warn!(schedule = %schedule.id, "Telegram notification skipped: token is not configured");
-        return Ok(());
-    };
-    let mut recipients = schedule
+    let requested = schedule
         .notify_telegram_recipients
         .as_deref()
         .map(split_recipients)
         .unwrap_or_default();
-    if recipients.is_empty() {
-        recipients = config.allowlist.clone();
-    }
-    let recipients = telegram::resolve_recipients(pool, &recipients).await;
-    if recipients.is_empty() {
-        tracing::warn!(schedule = %schedule.id, "Telegram notification skipped: no known chat");
+    let requested = (!requested.is_empty()).then_some(requested.as_slice());
+    let targets = telegram::bots::workspace_targets(pool, secrets, workspace_id, requested).await?;
+    if targets.is_empty() {
+        tracing::warn!(
+            schedule = %schedule.id,
+            "Telegram notification skipped: no enabled bot or known chat"
+        );
         return Ok(());
     }
     let message = format!(
@@ -39,7 +35,9 @@ pub(super) async fn deliver_telegram(
             .unwrap_or("sem artefato")
     );
 
-    for recipient in recipients {
+    for target in targets {
+        let token = target.token;
+        let recipient = target.chat_id;
         let key = format!("telegram:{run_id}:{recipient}");
         let Some(delivery) = deliveries::create_pending(
             pool,

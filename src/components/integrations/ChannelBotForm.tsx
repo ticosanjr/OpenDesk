@@ -215,6 +215,14 @@ export function ChannelBotForm({
           placeholder="-1001234567890, @meu_usuario"
         />
       </label>
+      {channel === "telegram" ? (
+        <p className="text-[11.5px] leading-relaxed text-zinc-500">
+          Pode deixar vazia: o bot inicia em modo descoberta e só responde{" "}
+          <span className="font-mono">/start</span>, <span className="font-mono">/help</span> e{" "}
+          <span className="font-mono">/id</span> até você autorizar um chat em{" "}
+          <span className="text-zinc-300">Chats</span>. Nenhum agente executa sem allowlist.
+        </p>
+      ) : null}
       <label className="flex items-center gap-2 text-[12.5px] text-zinc-400">
         <Switch
           checked={draft.enabled}

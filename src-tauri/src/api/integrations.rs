@@ -97,18 +97,14 @@ pub async fn overview(
         href: "/integrations?section=signal".into(),
     });
 
-    let telegram_config = telegram::load(&state.db).await?;
-    let telegram_token = telegram::token(&state.secrets).is_some();
-    let telegram_active = state.telegram.is_running().await;
-    let bot = state.telegram.bot().await;
+    let telegram_summary =
+        telegram::bots::workspace_summary(&state.db, &state.secrets, &workspace_id).await?;
     items.push(IntegrationOverviewItem {
         id: "telegram".into(),
         label: "Telegram".into(),
-        configured: telegram_config.enabled && telegram_token,
-        active: telegram_active,
-        detail: bot
-            .and_then(|bot| bot.username)
-            .map(|username| format!("@{username}")),
+        configured: telegram_summary.configured,
+        active: telegram_summary.active,
+        detail: telegram_summary.detail,
         href: "/integrations?section=telegram".into(),
     });
 

@@ -1,6 +1,6 @@
 [package]
 name = "opendesk-enterprise"
-version = "2.0.0"
+version = "2.1.0"
 description = "OpenDesk enterprise: auth, cluster, computer-use and eval"
 edition = "2024"
 license = "MIT"

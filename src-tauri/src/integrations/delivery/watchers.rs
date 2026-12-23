@@ -48,22 +48,27 @@ pub(crate) async fn notify_watchers(
     for watcher in watchers {
         match watcher.channel.as_str() {
             "telegram" => {
-                let config = telegram::load(pool).await?;
-                let Some(token) = telegram::token(secrets) else {
-                    tracing::warn!(task = task_id, "Telegram watcher skipped: token missing");
-                    continue;
-                };
                 let requested = watcher
                     .recipient
                     .as_deref()
-                    .map(|recipient| vec![recipient.to_string()])
-                    .unwrap_or_else(|| config.allowlist.clone());
-                let recipients = telegram::resolve_recipients(pool, &requested).await;
-                if recipients.is_empty() {
-                    tracing::warn!(task = task_id, "Telegram watcher skipped: no known chat");
+                    .map(|recipient| vec![recipient.to_string()]);
+                let targets = telegram::bots::workspace_targets(
+                    pool,
+                    secrets,
+                    workspace_id,
+                    requested.as_deref(),
+                )
+                .await?;
+                if targets.is_empty() {
+                    tracing::warn!(
+                        task = task_id,
+                        "Telegram watcher skipped: no enabled bot or known chat"
+                    );
                     continue;
                 }
-                for recipient in recipients {
+                for target in targets {
+                    let token = target.token;
+                    let recipient = target.chat_id;
                     let key = format!("telegram:watch:{}:{}:{}", run.id, watcher.id, recipient);
                     let Some(delivery) = deliveries::create_pending(
                         pool,

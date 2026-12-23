@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Loader2,
+  MessageCircle,
   MessageSquare,
   Pencil,
   Play,
@@ -14,6 +15,7 @@ import { StatusDot, type DotTone } from "@/components/ui/status-dot";
 import type { ChannelBot } from "@/lib/types";
 
 function statusOf(bot: ChannelBot): { label: string; tone: DotTone } {
+  if (bot.running && bot.last_error) return { label: "reconectando", tone: "warning" };
   if (bot.running) return { label: "online", tone: "online" };
   if (bot.status === "error") return { label: "erro", tone: "warning" };
   if (bot.enabled) return { label: "parado", tone: "offline" };
@@ -26,6 +28,7 @@ export function ChannelBotRow({
   busy,
   onToggle,
   onTest,
+  onChats,
   onContexts,
   onEdit,
   onDelete,
@@ -35,6 +38,7 @@ export function ChannelBotRow({
   busy: string | null;
   onToggle: (start: boolean) => void;
   onTest: () => void;
+  onChats?: () => void;
   onContexts: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -48,9 +52,18 @@ export function ChannelBotRow({
         <span className="min-w-0 truncate text-[13.5px] font-medium text-zinc-200">
           {bot.name}
         </span>
+        {bot.bot_username ? (
+          <span className="font-mono text-[11.5px] text-zinc-400">
+            @{bot.bot_username.replace(/^@/, "")}
+          </span>
+        ) : null}
         <Badge
           variant={
-            bot.running ? "green" : bot.status === "error" ? "yellow" : "default"
+            status.tone === "online"
+              ? "green"
+              : status.tone === "warning"
+                ? "yellow"
+                : "default"
           }
         >
           {status.label}
@@ -107,6 +120,17 @@ export function ChannelBotRow({
           )}
           Testar
         </Button>
+        {onChats ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onChats}
+            disabled={busy !== null}
+          >
+            <MessageCircle size={11} />
+            Chats
+          </Button>
+        ) : null}
         <Button
           variant="outline"
           size="sm"

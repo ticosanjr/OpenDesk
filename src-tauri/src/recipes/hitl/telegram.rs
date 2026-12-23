@@ -1,16 +1,17 @@
 use crate::{
     error::{AppError, AppResult},
-    integrations::telegram,
+    integrations::telegram::{self, bots},
     recipes::hitl::{HitlRequestPayload, parse_reply, resolve},
     recipes::store,
 };
 use opendesk_recipes::context::RecipeContext;
 
 pub async fn dispatch(ctx: &RecipeContext, payload: &HitlRequestPayload) -> AppResult<String> {
-    let config = telegram::load(&ctx.pool).await?;
-    if !config.enabled || telegram::token(&ctx.secrets).is_none() || config.allowlist.is_empty() {
+    let targets =
+        bots::workspace_targets(&ctx.pool, &ctx.secrets, &payload.workspace_id, None).await?;
+    if targets.is_empty() {
         return Err(AppError::BadRequest(
-            "Telegram não está habilitado ou sem allowlist".into(),
+            "Telegram não está habilitado ou sem allowlist/chats conhecidos neste workspace".into(),
         ));
     }
     let text = format!(
@@ -20,11 +21,8 @@ pub async fn dispatch(ctx: &RecipeContext, payload: &HitlRequestPayload) -> AppR
         payload.message_body,
         crate::recipes::hitl::reply_instructions(&payload.interaction_type, &payload.options)
     );
-    let sent = telegram::send_to_allowlist_parts(&ctx.pool, &ctx.secrets, &text).await?;
-    if sent == 0 {
-        return Err(AppError::BadRequest(
-            "nenhum chat conhecido na allowlist do Telegram".into(),
-        ));
+    for target in &targets {
+        telegram::send_text(&target.token, &target.chat_id, &text).await?;
     }
     Ok(format!(
         "telegram-{}",
@@ -37,6 +35,7 @@ pub async fn handle_reply(
     sender: &str,
     text: &str,
     attachments: &[String],
+    reply_token: Option<&str>,
 ) -> AppResult<bool> {
     let Some(token) = crate::recipes::hitl::extract_token(text) else {
         return Ok(false);
@@ -65,8 +64,8 @@ pub async fn handle_reply(
         payload.as_deref(),
     )
     .await?;
-    if let Ok(bot_token) = telegram::token_for_parts(&ctx.secrets) {
-        let _ = telegram::send_text(&bot_token, sender, "OpenDesk: resposta recebida.").await;
+    if let Some(bot_token) = reply_token {
+        let _ = telegram::send_text(bot_token, sender, "OpenDesk: resposta recebida.").await;
     }
     Ok(true)
 }

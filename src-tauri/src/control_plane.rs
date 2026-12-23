@@ -51,14 +51,8 @@ pub async fn start(state: Arc<AppState>, options: StartOptions) -> anyhow::Resul
             .await
             .unwrap_or_default();
         let has_signal_bot = enabled_bots.iter().any(|bot| bot.channel == "signal");
-        let has_telegram_bot = enabled_bots.iter().any(|bot| bot.channel == "telegram");
         if !has_signal_bot && let Err(error) = state.signal.start_if_enabled(state.clone()).await {
             tracing::warn!(error = %error, "Signal bridge was not started");
-        }
-        if !has_telegram_bot
-            && let Err(error) = state.telegram.start_if_enabled(state.clone()).await
-        {
-            tracing::warn!(error = %error, "Telegram bridge was not started");
         }
         if let Err(error) = state.discord.start_if_enabled(state.clone()).await {
             tracing::warn!(error = %error, "Discord bridge was not started");

@@ -3,7 +3,7 @@
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    integrations::telegram,
+    integrations::telegram::{self, bots},
 };
 use axum::{
     Json,
@@ -90,7 +90,7 @@ pub async fn create(
             channel,
             name: input.name,
             enabled: input.enabled,
-            allowlist: input.allowlist,
+            allowlist: bots::normalize_allowlist(input.allowlist),
             default_agent: input.default_agent,
             config_json: input.config_json,
             token: None,
@@ -147,6 +147,7 @@ pub async fn update(
     if let Some(token) = token.as_deref() {
         reject_duplicate_token(&state, Some(&id), token).await?;
     }
+    let token_changed = input.clear_token || token.is_some();
     let secret_ref = if input.clear_token {
         state.secrets.delete("channel_bot", &id)?;
         Some(None)
@@ -156,6 +157,7 @@ pub async fn update(
     } else {
         None
     };
+    let allowlist = input.allowlist.map(bots::normalize_allowlist);
     let bot = channel_bots::update_bot(
         &state.db,
         &id,
@@ -163,7 +165,7 @@ pub async fn update(
             channel,
             name: input.name.unwrap_or_default(),
             enabled: input.enabled,
-            allowlist: input.allowlist.unwrap_or_default(),
+            allowlist: allowlist.clone().unwrap_or_default(),
             default_agent: input.default_agent,
             config_json: input.config_json,
             token: None,
@@ -172,6 +174,13 @@ pub async fn update(
         secret_ref,
     )
     .await?;
+    if let Some(entries) = allowlist.as_deref() {
+        channel_bots::set_allowlist(&state.db, &id, entries).await?;
+    }
+    if token_changed {
+        let _ = bots::forget_identity(&state.db, &id).await;
+        let _ = bots::clear_offset(&state.db, &id).await;
+    }
     state.bot_supervisor.stop(&id).await;
     if bot.enabled {
         let _ = state.bot_supervisor.start(state.clone(), bot.clone()).await;
@@ -188,6 +197,7 @@ pub async fn delete(
 ) -> AppResult<Json<Value>> {
     state.bot_supervisor.stop(&id).await;
     let _ = state.secrets.delete("channel_bot", &id);
+    let _ = bots::clear_offset(&state.db, &id).await;
     channel_bots::delete_bot(&state.db, &id).await?;
     Ok(Json(json!({ "deleted": true })))
 }
@@ -207,6 +217,7 @@ pub async fn stop(
     Path(id): Path<String>,
 ) -> AppResult<Json<Value>> {
     state.bot_supervisor.stop(&id).await;
+    channel_bots::set_enabled(&state.db, &id, false).await?;
     channel_bots::set_status(&state.db, &id, "stopped", None).await?;
     let bot = channel_bots::get_bot(&state.db, &id).await?;
     Ok(Json(bot_json(&state, bot).await))
@@ -222,22 +233,48 @@ pub async fn test(
             "o teste de conexão está disponível apenas para Telegram".into(),
         ));
     }
-    let token = state
-        .secrets
-        .get("channel_bot", &id)?
+    let token = bots::bot_token(&state.secrets, &id)?
         .ok_or_else(|| AppError::BadRequest("token do bot não configurado".into()))?;
     let info = telegram::get_me(&token).await?;
-    let allowlist: Vec<String> = serde_json::from_str(&bot.allowlist_json).unwrap_or_default();
-    let targets = telegram::resolve_recipients(&state.db, &allowlist).await;
+    bots::remember_identity(&state.db, &id, &info).await?;
+    let allowlist = bots::parse_allowlist(&bot.allowlist_json);
+    let targets = bots::resolve_bot_recipients(&state.db, &id, &allowlist).await?;
     if targets.is_empty() {
         return Err(AppError::BadRequest(
-            "nenhum chat conhecido na allowlist. Envie /start pelo celular primeiro.".into(),
+            "nenhum chat conhecido na allowlist. Envie /start pelo celular e autorize o chat."
+                .into(),
         ));
     }
     for target in &targets {
         telegram::send_text(&token, target, "OpenDesk conectado a este bot.").await?;
     }
     Ok(Json(json!({ "sent": targets.len(), "bot": info })))
+}
+
+pub async fn list_chats(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<Vec<channel_bots::ChannelSeenChat>>> {
+    channel_bots::get_bot(&state.db, &id).await?;
+    Ok(Json(channel_bots::list_seen_chats(&state.db, &id).await?))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AllowlistInput {
+    #[serde(default)]
+    pub allowlist: Vec<String>,
+}
+
+pub async fn update_allowlist(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Json(input): Json<AllowlistInput>,
+) -> AppResult<Json<Value>> {
+    channel_bots::get_bot(&state.db, &id).await?;
+    let allowlist = bots::normalize_allowlist(input.allowlist);
+    channel_bots::set_allowlist(&state.db, &id, &allowlist).await?;
+    let bot = channel_bots::get_bot(&state.db, &id).await?;
+    Ok(Json(bot_json(&state, bot).await))
 }
 
 pub async fn list_contexts(
@@ -331,6 +368,7 @@ async fn bot_json(state: &Arc<AppState>, bot: channel_bots::ChannelBot) -> Value
         .flatten()
         .is_some_and(|value| !value.trim().is_empty());
     let running = state.bot_supervisor.is_running(&bot.id).await;
+    let (bot_username, bot_name) = bots::bot_identity(&bot.config_json);
     json!({
         "id": bot.id,
         "workspace_id": bot.workspace_id,
@@ -338,7 +376,9 @@ async fn bot_json(state: &Arc<AppState>, bot: channel_bots::ChannelBot) -> Value
         "name": bot.name,
         "enabled": bot.enabled,
         "token_configured": token_configured,
-        "allowlist": serde_json::from_str::<Vec<String>>(&bot.allowlist_json).unwrap_or_default(),
+        "bot_username": bot_username,
+        "bot_name": bot_name,
+        "allowlist": bots::parse_allowlist(&bot.allowlist_json),
         "default_agent": bot.default_agent,
         "status": if running { "running" } else { bot.status.as_str() },
         "last_error": bot.last_error,

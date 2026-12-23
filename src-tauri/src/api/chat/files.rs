@@ -47,11 +47,11 @@ pub async fn send_file(
         .filter(|value| !value.is_empty());
     match thread.source.as_str() {
         "telegram" => {
-            let chat_id = external.ok_or_else(|| {
+            let external = external.ok_or_else(|| {
                 AppError::BadRequest("thread do Telegram sem chat_id externo".into())
             })?;
-            let token = telegram::token_for(&state).await?;
-            telegram::send_document(&token, chat_id, &file, caption).await?;
+            let (token, chat_id) = telegram::bots::thread_target(&state.secrets, external)?;
+            telegram::send_document(&token, &chat_id, &file, caption).await?;
         }
         "signal" => {
             let recipient = external.ok_or_else(|| {

@@ -139,3 +139,149 @@ async fn resolves_permission_callbacks() {
         .decision;
     assert_eq!(decision.as_deref(), Some("once"));
 }
+
+#[test]
+fn discovery_commands_and_setup_text_are_safe() {
+    assert!(bots::is_discovery_command("/start"));
+    assert!(bots::is_discovery_command(" /id "));
+    assert!(!bots::is_discovery_command("oi"));
+    let text = bots::setup_text("-100123", Some("@alice"));
+    assert!(text.contains("-100123"));
+    assert!(text.contains("@alice"));
+    assert!(text.contains("nenhum agente"));
+}
+
+#[tokio::test]
+async fn workspace_bots_resolve_recipients_and_thread_targets() {
+    use opendesk_storage::repos::channel_bots;
+
+    let ctx = crate::test_support::context().await;
+    let token = "123456:abcdefghijklmnopqrstuvwxyz";
+    let bot = channel_bots::create_bot(
+        &ctx.state.db,
+        &ctx.workspace_id,
+        channel_bots::ChannelBotInput {
+            channel: "telegram".into(),
+            name: "Principal".into(),
+            enabled: true,
+            allowlist: vec!["@rafa".into(), "-1001".into()],
+            default_agent: Some("review".into()),
+            ..Default::default()
+        },
+        Some(String::new()),
+    )
+    .await
+    .expect("bot");
+    ctx.state
+        .secrets
+        .set("channel_bot", &bot.id, token)
+        .expect("secret");
+    channel_bots::set_secret_ref(&ctx.state.db, &bot.id, Some(&bot.id))
+        .await
+        .expect("secret ref");
+    channel_bots::upsert_seen_chat(
+        &ctx.state.db,
+        &bot.id,
+        "42",
+        "private",
+        "Rafa",
+        Some("rafa"),
+    )
+    .await
+    .expect("seen");
+    channel_bots::upsert_seen_chat(&ctx.state.db, &bot.id, "-1001", "group", "Time", None)
+        .await
+        .expect("seen");
+
+    let targets =
+        bots::workspace_targets(&ctx.state.db, &ctx.state.secrets, &ctx.workspace_id, None)
+            .await
+            .expect("targets");
+    assert_eq!(targets.len(), 2);
+    assert!(targets.iter().all(|target| target.token == token));
+    let chat_ids = targets
+        .iter()
+        .map(|target| target.chat_id.as_str())
+        .collect::<Vec<_>>();
+    assert!(chat_ids.contains(&"42"));
+    assert!(chat_ids.contains(&"-1001"));
+
+    let (resolved_token, chat_id) =
+        bots::thread_target(&ctx.state.secrets, &format!("telegram:{}:-1001", bot.id))
+            .expect("thread target");
+    assert_eq!(resolved_token, token);
+    assert_eq!(chat_id, "-1001");
+
+    let summary = bots::workspace_summary(&ctx.state.db, &ctx.state.secrets, &ctx.workspace_id)
+        .await
+        .expect("summary");
+    assert!(summary.configured);
+    assert!(summary.token_configured);
+    assert_eq!(summary.detail.as_deref(), Some("Principal"));
+}
+
+#[tokio::test]
+async fn legacy_global_config_is_migrated_once_to_a_workspace_bot() {
+    use opendesk_channels::telegram::TelegramConfig;
+    use opendesk_storage::repos::{channel_bots, settings};
+
+    let ctx = crate::test_support::context().await;
+    let token = "123456:abcdefghijklmnopqrstuvwxyz";
+    opendesk_channels::telegram::save(
+        &ctx.state.db,
+        &TelegramConfig {
+            enabled: true,
+            allowlist: vec!["@rafa".into()],
+            workspace_id: Some(ctx.workspace_id.clone()),
+            agent: "review".into(),
+        },
+    )
+    .await
+    .expect("legacy save");
+    ctx.state
+        .secrets
+        .set("telegram", "bot_token", token)
+        .expect("legacy secret");
+    opendesk_channels::telegram::record_chat(&ctx.state.db, "42", Some("rafa"), Some("Rafa"))
+        .await
+        .expect("legacy chat");
+    crate::integrations::bot_supervisor::BotSupervisor::seed_legacy(&ctx.state)
+        .await
+        .expect("seed");
+    crate::integrations::bot_supervisor::BotSupervisor::seed_legacy(&ctx.state)
+        .await
+        .expect("seed idempotent");
+
+    let bots = channel_bots::list_bots(&ctx.state.db, &ctx.workspace_id, Some("telegram"))
+        .await
+        .expect("bots");
+    assert_eq!(bots.len(), 1);
+    assert!(bots[0].enabled);
+    assert_eq!(bots[0].default_agent, "review");
+    assert_eq!(
+        ctx.state
+            .secrets
+            .get("channel_bot", &bots[0].id)
+            .expect("secret")
+            .as_deref(),
+        Some(token)
+    );
+    assert!(
+        ctx.state
+            .secrets
+            .get("telegram", "bot_token")
+            .expect("secret")
+            .is_none()
+    );
+    assert!(
+        settings::get(&ctx.state.db, "telegram_config")
+            .await
+            .expect("setting")
+            .is_none()
+    );
+    let seen = channel_bots::list_seen_chats(&ctx.state.db, &bots[0].id)
+        .await
+        .expect("seen");
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].external_chat_id, "42");
+}

@@ -154,6 +154,8 @@ export interface ChannelBot {
   name: string;
   enabled: boolean;
   token_configured: boolean;
+  bot_username?: string | null;
+  bot_name?: string | null;
   allowlist: string[];
   default_agent: string;
   status: ChannelBotStatus | string;
@@ -163,6 +165,17 @@ export interface ChannelBot {
   config_json: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface ChannelSeenChat {
+  id: string;
+  bot_id: string;
+  external_chat_id: string;
+  chat_type: ChannelChatType | string;
+  title: string;
+  username?: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
 }
 
 export interface ChannelChatContext {

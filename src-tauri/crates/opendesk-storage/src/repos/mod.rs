@@ -6,6 +6,8 @@ pub mod artifacts;
 pub mod auth_sessions;
 pub mod budget;
 pub mod calendar;
+pub mod channel_bot_chats;
+pub mod channel_bot_state;
 pub mod channel_bots;
 pub mod channels;
 pub mod chat;

@@ -48,7 +48,7 @@ pub(crate) fn install_shutdown_handlers(app: AppHandle, state: Arc<AppState>) {
             state.write_buffer.shutdown().await;
             state.queue.shutdown().await;
             state.signal.stop().await;
-            state.telegram.stop().await;
+            state.bot_supervisor.stop_all().await;
             state.daemon.shutdown().await;
             opendesk_enterprise::computer::virtual_display::reap_all();
             app.exit(0);
@@ -65,7 +65,7 @@ pub(crate) fn install_shutdown_handlers(app: AppHandle, state: Arc<AppState>) {
             state.write_buffer.shutdown().await;
             state.queue.shutdown().await;
             state.signal.stop().await;
-            state.telegram.stop().await;
+            state.bot_supervisor.stop_all().await;
             state.daemon.shutdown().await;
             opendesk_enterprise::computer::virtual_display::reap_all();
             app.exit(0);

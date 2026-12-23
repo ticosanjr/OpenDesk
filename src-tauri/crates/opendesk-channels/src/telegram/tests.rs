@@ -172,3 +172,46 @@ fn token_shape_rejects_obvious_paste_errors() {
     assert!(!valid_token_shape("123456:short"));
     assert!(!valid_token_shape("abc:abcdefghijklmnopqrstuvwxyz"));
 }
+
+#[test]
+fn classifies_bot_api_failures_for_the_polling_loop() {
+    use super::client::classify_error;
+    use super::error::TelegramErrorKind;
+
+    assert_eq!(
+        classify_error(401, "Unauthorized", None),
+        TelegramErrorKind::InvalidToken
+    );
+    assert_eq!(
+        classify_error(409, "Conflict: webhook is active", None),
+        TelegramErrorKind::WebhookActive
+    );
+    assert_eq!(
+        classify_error(409, "Conflict: terminated by other getUpdates", None),
+        TelegramErrorKind::Conflict
+    );
+    assert_eq!(
+        classify_error(429, "Too Many Requests", Some(7)),
+        TelegramErrorKind::RateLimited
+    );
+    assert_eq!(
+        classify_error(400, "Bad Request: chat not found", None),
+        TelegramErrorKind::Api
+    );
+}
+
+#[test]
+fn rate_limit_message_includes_retry_after_without_token() {
+    use super::error::{TelegramError, TelegramErrorKind};
+
+    let error = TelegramError {
+        kind: TelegramErrorKind::RateLimited,
+        message: "Telegram getUpdates falhou (429)".into(),
+        retry_after: Some(9),
+    };
+    assert!(error.is_transient());
+    assert!(error.action_message().contains("9s"));
+    let invalid = TelegramError::new(TelegramErrorKind::InvalidToken, "Telegram getMe failed");
+    assert!(!invalid.is_transient());
+    assert!(invalid.action_message().contains("token"));
+}

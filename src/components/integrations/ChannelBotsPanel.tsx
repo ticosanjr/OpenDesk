@@ -17,6 +17,7 @@ import {
 } from "@/components/integrations/ChannelBotForm";
 import { ChannelBotRow } from "@/components/integrations/ChannelBotRow";
 import { ChannelBotContextsModal } from "@/components/integrations/ChannelBotContextsModal";
+import { ChannelBotChatsModal } from "@/components/integrations/ChannelBotChatsModal";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { confirmAction } from "@/store/confirm-store";
 import { useAppStore } from "@/store/app-store";
@@ -45,6 +46,7 @@ export function ChannelBotsPanel({
   const [formBot, setFormBot] = useState<ChannelBot | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [contextsBot, setContextsBot] = useState<ChannelBot | null>(null);
+  const [chatsBot, setChatsBot] = useState<ChannelBot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const workspaceName =
@@ -82,10 +84,32 @@ export function ChannelBotsPanel({
     }
   }, [channel, workspaceId]);
 
+  const refreshBots = useCallback(async () => {
+    if (!workspaceId) return;
+    try {
+      const list = await apiGet<ChannelBot[]>(
+        `/api/channels/bots?all=true&channel=${encodeURIComponent(channel)}`,
+      );
+      setBots(list.filter((bot) => bot.workspace_id === workspaceId));
+      setOtherBots(list.filter((bot) => bot.workspace_id !== workspaceId));
+    } catch {
+      // Status polling is best-effort; explicit actions surface errors.
+    }
+  }, [channel, workspaceId]);
+
+  const hasRunning = useMemo(() => bots.some((bot) => bot.running), [bots]);
+
+  useEffect(() => {
+    if (!hasRunning) return;
+    const timer = window.setInterval(() => void refreshBots(), 5000);
+    return () => window.clearInterval(timer);
+  }, [hasRunning, refreshBots]);
+
   useEffect(() => {
     setFormOpen(false);
     setFormBot(null);
     setContextsBot(null);
+    setChatsBot(null);
     void load();
   }, [load, workspaceId]);
 
@@ -124,6 +148,7 @@ export function ChannelBotsPanel({
       const description = cause instanceof Error ? cause.message : String(cause);
       setError(description);
       toast({ tone: "error", title: "Falha ao controlar o bot", description });
+      await load();
     } finally {
       setBusy(null);
     }
@@ -181,9 +206,12 @@ export function ChannelBotsPanel({
         <div>
           <CardTitle className="flex items-center gap-2">
             <Bot size={15} className="text-zinc-500" />
-            Bots de {label}
+            {channel === "telegram" ? "Telegram (celular)" : `Bots de ${label}`}
           </CardTitle>
           <p className="mt-1 text-xs text-zinc-500">
+            {channel === "telegram"
+              ? "Converse com um agente pelo app do Telegram. "
+              : null}
             Workspace <span className="text-zinc-300">{workspaceName}</span>. Cada bot
             mantém sessões e contextos isolados por grupo ou conversa.
           </p>
@@ -200,6 +228,30 @@ export function ChannelBotsPanel({
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
+        {channel === "telegram" ? (
+          <div className="rounded-lg border border-zinc-800/70 bg-zinc-950/40 px-3 py-2.5 text-[11.5px] leading-relaxed text-zinc-500">
+            <p className="font-medium text-zinc-300">Como conectar em 4 passos</p>
+            <ol className="mt-1 grid list-decimal gap-x-4 gap-y-0.5 pl-4 md:grid-cols-2">
+              <li>
+                Crie um bot no <span className="font-mono">@BotFather</span> e cole o token em{" "}
+                <span className="text-zinc-300">Novo bot</span>.
+              </li>
+              <li>
+                Inicie o bot: com allowlist vazia ele só responde{" "}
+                <span className="font-mono">/start</span>, <span className="font-mono">/help</span>{" "}
+                e <span className="font-mono">/id</span>.
+              </li>
+              <li>
+                Envie <span className="font-mono">/start</span> no Telegram e autorize o chat em{" "}
+                <span className="text-zinc-300">Chats</span>.
+              </li>
+              <li>
+                Use <span className="text-zinc-300">Testar</span> para confirmar a entrega e
+                configure contextos por grupo quando precisar.
+              </li>
+            </ol>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={startCreate} disabled={busy !== null}>
             <Plus size={13} />
@@ -266,6 +318,7 @@ export function ChannelBotsPanel({
               busy={busy}
               onToggle={(start) => void toggle(bot, start)}
               onTest={() => void test(bot)}
+              onChats={channel === "telegram" ? () => setChatsBot(bot) : undefined}
               onContexts={() => setContextsBot(bot)}
               onEdit={() => startEdit(bot)}
               onDelete={() => void remove(bot)}
@@ -311,6 +364,15 @@ export function ChannelBotsPanel({
         open={contextsBot !== null}
         onClose={() => setContextsBot(null)}
         onChanged={() => void load()}
+      />
+      <ChannelBotChatsModal
+        bot={chatsBot}
+        open={chatsBot !== null}
+        onClose={() => setChatsBot(null)}
+        onChanged={(updated) => {
+          if (updated) setChatsBot(updated);
+          void refreshBots();
+        }}
       />
     </Card>
   );

@@ -98,7 +98,7 @@ describe("ChannelBotsPanel", () => {
     render(<ChannelBotsPanel channel="telegram" workspaceId="ws-1" />);
 
     expect(await screen.findByText("Bot Trabalho")).toBeInTheDocument();
-    expect(screen.getByText("Bots de Telegram")).toBeInTheDocument();
+    expect(screen.getByText("Telegram (celular)")).toBeInTheDocument();
     expect(screen.getByText("Workspace Um")).toBeInTheDocument();
     expect(screen.queryByText("Bot Hobbies")).not.toBeInTheDocument();
     expect(screen.getByText("Outra: 1")).toBeInTheDocument();

@@ -119,20 +119,26 @@ pub async fn status(State(state): State<Arc<AppState>>) -> AppResult<Json<Value>
         ));
     }
 
-    let telegram = crate::integrations::telegram::load(&state.db)
+    let telegram_ok = match active.as_ref() {
+        Some(workspace) => crate::integrations::telegram::bots::workspace_summary(
+            &state.db,
+            &state.secrets,
+            &workspace.id,
+        )
         .await
-        .ok()
-        .unwrap_or_default();
-    let telegram_token = crate::integrations::telegram::token(&state.secrets).is_some();
+        .map(|summary| summary.configured)
+        .unwrap_or(false),
+        None => false,
+    };
     steps.push(step(
         "telegram",
         "Telegram",
-        if telegram_token && telegram.enabled {
+        if telegram_ok {
             "Bot habilitado".into()
         } else {
             "Conecte um bot para chat operacional e HITL".into()
         },
-        telegram_token && telegram.enabled,
+        telegram_ok,
         "/integrations?section=telegram",
         false,
     ));

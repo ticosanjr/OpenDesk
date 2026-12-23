@@ -26,6 +26,14 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route("/api/channels/bots/{id}/stop", post(channel_bots::stop))
         .route("/api/channels/bots/{id}/test", post(channel_bots::test))
         .route(
+            "/api/channels/bots/{id}/chats",
+            get(channel_bots::list_chats),
+        )
+        .route(
+            "/api/channels/bots/{id}/allowlist",
+            put(channel_bots::update_allowlist),
+        )
+        .route(
             "/api/channels/bots/{id}/contexts",
             get(channel_bots::list_contexts).post(channel_bots::create_context),
         )

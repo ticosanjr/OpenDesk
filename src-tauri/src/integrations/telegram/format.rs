@@ -1,6 +1,4 @@
-use super::{
-    load, resolve_recipients, send_text_with_markup, short_id, token, token_for, truncate,
-};
+use super::{bots, send_text_with_markup, short_id, truncate};
 use crate::{app_state::AppState, error::AppResult};
 use opendesk_domain::hitl::HitlKind;
 use opendesk_storage::repos::{interactions::TaskInteraction, tasks::Task};
@@ -27,19 +25,15 @@ pub async fn notify_task_interaction(
     interaction: &TaskInteraction,
     task: &Task,
 ) -> AppResult<usize> {
-    let config = load(&state.db).await?;
-    if !config.enabled {
-        return Ok(0);
-    }
-    let token = token_for(state).await?;
-    let targets = resolve_recipients(&state.db, &config.allowlist).await;
+    let targets =
+        bots::workspace_targets(&state.db, &state.secrets, &interaction.workspace_id, None).await?;
     if targets.is_empty() {
         return Ok(0);
     }
     let text = format_task_interaction(interaction, task);
     let markup = interaction_markup(interaction);
     for target in &targets {
-        send_text_with_markup(&token, target, &text, None, markup.as_ref()).await?;
+        send_text_with_markup(&target.token, &target.chat_id, &text, None, markup.as_ref()).await?;
     }
     Ok(targets.len())
 }
@@ -133,18 +127,12 @@ pub(super) fn interaction_markup(interaction: &TaskInteraction) -> Option<Value>
 pub async fn notify_permission(
     pool: &sqlx::SqlitePool,
     secrets: &SecretStore,
+    workspace_id: &str,
     action: &str,
     resources: &[String],
     request_id: &str,
 ) -> AppResult<usize> {
-    let config = load(pool).await?;
-    if !config.enabled {
-        return Ok(0);
-    }
-    let Some(token) = token(secrets) else {
-        return Ok(0);
-    };
-    let targets = resolve_recipients(pool, &config.allowlist).await;
+    let targets = bots::workspace_targets(pool, secrets, workspace_id, None).await?;
     if targets.is_empty() {
         return Ok(0);
     }
@@ -160,7 +148,7 @@ pub async fn notify_permission(
         ]]
     });
     for target in &targets {
-        send_text_with_markup(&token, target, &text, None, Some(&markup)).await?;
+        send_text_with_markup(&target.token, &target.chat_id, &text, None, Some(&markup)).await?;
     }
     Ok(targets.len())
 }

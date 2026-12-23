@@ -1,14 +1,76 @@
 use crate::{
     app_state::AppState,
     error::{AppError, AppResult},
-    integrations::telegram::{self, TelegramConfig, TelegramStatus},
+    integrations::telegram::{self, TelegramConfig, TelegramStatus, bots},
 };
-use axum::{Json, extract::State};
+use axum::{
+    Json,
+    extract::{Query, State},
+};
+use opendesk_storage::repos::channel_bots;
 use serde::Deserialize;
 use std::sync::Arc;
 
-pub async fn status(State(state): State<Arc<AppState>>) -> Json<TelegramStatus> {
-    Json(telegram::status(&state).await)
+/// Compatibility facade over a workspace's primary Telegram bot. The source of
+/// truth is `channel_bots`; this module never stores a second configuration or
+/// starts its own poller.
+
+#[derive(Debug, Deserialize, Default)]
+pub struct TelegramQuery {
+    #[serde(default)]
+    pub workspace_id: Option<String>,
+}
+
+async fn default_bot(
+    state: &Arc<AppState>,
+    workspace_id: &str,
+) -> AppResult<Option<channel_bots::ChannelBot>> {
+    let bots = channel_bots::list_bots(&state.db, workspace_id, Some("telegram")).await?;
+    Ok(bots.into_iter().next())
+}
+
+async fn build_status(
+    state: &Arc<AppState>,
+    bot: Option<channel_bots::ChannelBot>,
+) -> TelegramStatus {
+    let Some(bot) = bot else {
+        return TelegramStatus {
+            config: TelegramConfig::default(),
+            token_configured: false,
+            bot_username: None,
+            bot_name: None,
+            bridge_running: false,
+            last_error: None,
+        };
+    };
+    let (username, name) = bots::bot_identity(&bot.config_json);
+    let token_configured = bots::bot_token(&state.secrets, &bot.id)
+        .ok()
+        .flatten()
+        .is_some();
+    TelegramStatus {
+        config: TelegramConfig {
+            enabled: bot.enabled,
+            allowlist: bots::parse_allowlist(&bot.allowlist_json),
+            workspace_id: Some(bot.workspace_id.clone()),
+            agent: bot.default_agent.clone(),
+        },
+        token_configured,
+        bot_username: username,
+        bot_name: name,
+        bridge_running: state.bot_supervisor.is_running(&bot.id).await,
+        last_error: bot.last_error,
+    }
+}
+
+pub async fn status(
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<TelegramQuery>,
+) -> AppResult<Json<TelegramStatus>> {
+    let workspace_id =
+        crate::api::tasks::resolve_workspace_id(&state, query.workspace_id.as_deref()).await?;
+    let bot = default_bot(&state, &workspace_id).await?;
+    Ok(Json(build_status(&state, bot).await))
 }
 
 #[derive(Debug, Deserialize)]
@@ -31,86 +93,135 @@ pub async fn put_config(
     State(state): State<Arc<AppState>>,
     Json(input): Json<TelegramConfigInput>,
 ) -> AppResult<Json<TelegramStatus>> {
-    if input.clear_token {
-        state.secrets.delete("telegram", "bot_token")?;
-        state.telegram.clear_bot().await;
-        telegram::clear_offset(&state.db).await;
-    } else if let Some(token) = input.token.as_deref().map(str::trim)
-        && !token.is_empty()
+    let workspace_id =
+        crate::api::tasks::resolve_workspace_id(&state, input.workspace_id.as_deref()).await?;
+    let token = input
+        .token
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    if let Some(token) = token.as_deref()
+        && !telegram::valid_token_shape(token)
     {
-        if !telegram::valid_token_shape(token) {
-            return Err(AppError::BadRequest(
-                "token do Telegram inválido; use o formato 123456:ABC…".into(),
-            ));
-        }
-        state.secrets.set("telegram", "bot_token", token)?;
-        state.telegram.clear_bot().await;
-        telegram::clear_offset(&state.db).await;
+        return Err(AppError::BadRequest(
+            "token do Telegram inválido; use o formato 123456:ABC…".into(),
+        ));
     }
-
-    let mut allowlist = Vec::new();
-    for entry in input.allowlist {
-        let entry = entry.trim().to_string();
-        if !entry.is_empty() && !allowlist.contains(&entry) {
-            allowlist.push(entry);
-        }
-    }
-    let config = TelegramConfig {
-        enabled: input.enabled,
-        allowlist,
-        workspace_id: input
-            .workspace_id
-            .map(|value| value.trim().to_string())
-            .filter(|value| !value.is_empty()),
-        agent: if input.agent.trim().is_empty() {
-            "build".into()
-        } else {
-            input.agent.trim().to_string()
-        },
+    let allowlist = bots::normalize_allowlist(input.allowlist);
+    let agent = if input.agent.trim().is_empty() {
+        "build".into()
+    } else {
+        input.agent.trim().to_string()
     };
-    telegram::save(&state.db, &config).await?;
-    let _ = state.telegram.start_if_enabled(state.clone()).await;
-    Ok(Json(telegram::status(&state).await))
+    let existing = default_bot(&state, &workspace_id).await?;
+    let bot = match existing {
+        Some(current) => {
+            let token_changed = input.clear_token || token.is_some();
+            let secret_ref = if input.clear_token {
+                state.secrets.delete("channel_bot", &current.id)?;
+                Some(None)
+            } else if let Some(token) = token.as_deref() {
+                state.secrets.set("channel_bot", &current.id, token)?;
+                Some(Some(current.id.clone()))
+            } else {
+                None
+            };
+            let bot = channel_bots::update_bot(
+                &state.db,
+                &current.id,
+                channel_bots::ChannelBotInput {
+                    channel: current.channel.clone(),
+                    name: String::new(),
+                    enabled: input.enabled,
+                    allowlist: allowlist.clone(),
+                    default_agent: Some(agent),
+                    token: None,
+                    clear_token: false,
+                    config_json: None,
+                },
+                secret_ref,
+            )
+            .await?;
+            channel_bots::set_allowlist(&state.db, &bot.id, &allowlist).await?;
+            if token_changed {
+                let _ = bots::forget_identity(&state.db, &bot.id).await;
+                let _ = bots::clear_offset(&state.db, &bot.id).await;
+            }
+            channel_bots::get_bot(&state.db, &bot.id).await?
+        }
+        None => {
+            let has_token = token.is_some();
+            let bot = channel_bots::create_bot(
+                &state.db,
+                &workspace_id,
+                channel_bots::ChannelBotInput {
+                    channel: "telegram".into(),
+                    name: "Telegram principal".into(),
+                    enabled: input.enabled,
+                    allowlist,
+                    default_agent: Some(agent),
+                    ..Default::default()
+                },
+                has_token.then(String::new),
+            )
+            .await?;
+            if let Some(token) = token.as_deref() {
+                state.secrets.set("channel_bot", &bot.id, token)?;
+                channel_bots::set_secret_ref(&state.db, &bot.id, Some(&bot.id)).await?;
+            }
+            channel_bots::get_bot(&state.db, &bot.id).await?
+        }
+    };
+    state.bot_supervisor.stop(&bot.id).await;
+    if bot.enabled {
+        let _ = state.bot_supervisor.start(state.clone(), bot.clone()).await;
+    } else {
+        channel_bots::set_status(&state.db, &bot.id, "stopped", None).await?;
+    }
+    let bot = channel_bots::get_bot(&state.db, &bot.id).await?;
+    Ok(Json(build_status(&state, Some(bot)).await))
 }
 
 pub async fn start(State(state): State<Arc<AppState>>) -> AppResult<Json<TelegramStatus>> {
-    let mut config = telegram::load(&state.db).await?;
-    // "Iniciar bot" is an explicit start action: enabling the integration here
-    // avoids a silent no-op when the checkbox was not saved first.
-    if !config.enabled {
-        config.enabled = true;
-        telegram::save(&state.db, &config).await?;
-    }
-    if !state.telegram.start_if_enabled(state.clone()).await? {
-        return Err(AppError::BadRequest(
-            "não foi possível iniciar o bot do Telegram".into(),
-        ));
-    }
-    Ok(Json(telegram::status(&state).await))
+    let workspace_id = crate::api::tasks::resolve_workspace_id(&state, None).await?;
+    let bot = default_bot(&state, &workspace_id).await?.ok_or_else(|| {
+        AppError::BadRequest("configure o token do bot do Telegram primeiro".into())
+    })?;
+    let bot_id = bot.id.clone();
+    state.bot_supervisor.start(state.clone(), bot).await?;
+    let bot = channel_bots::get_bot(&state.db, &bot_id).await?;
+    Ok(Json(build_status(&state, Some(bot)).await))
 }
 
-pub async fn stop(State(state): State<Arc<AppState>>) -> Json<TelegramStatus> {
-    state.telegram.stop().await;
-    Json(telegram::status(&state).await)
+pub async fn stop(State(state): State<Arc<AppState>>) -> AppResult<Json<TelegramStatus>> {
+    let workspace_id = crate::api::tasks::resolve_workspace_id(&state, None).await?;
+    if let Some(bot) = default_bot(&state, &workspace_id).await? {
+        state.bot_supervisor.stop(&bot.id).await;
+        channel_bots::set_enabled(&state.db, &bot.id, false).await?;
+        channel_bots::set_status(&state.db, &bot.id, "stopped", None).await?;
+        let bot = channel_bots::get_bot(&state.db, &bot.id).await?;
+        return Ok(Json(build_status(&state, Some(bot)).await));
+    }
+    Ok(Json(build_status(&state, None).await))
 }
 
 pub async fn test(State(state): State<Arc<AppState>>) -> AppResult<Json<serde_json::Value>> {
-    let token = telegram::token_for(&state).await?;
-    let bot = telegram::get_me(&token).await?;
-    let config = telegram::load(&state.db).await?;
-    let targets = telegram::resolve_recipients(&state.db, &config.allowlist).await;
+    let workspace_id = crate::api::tasks::resolve_workspace_id(&state, None).await?;
+    let bot = default_bot(&state, &workspace_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("configure o bot do Telegram primeiro".into()))?;
+    let token = bots::bot_token(&state.secrets, &bot.id)?
+        .ok_or_else(|| AppError::BadRequest("token do bot não configurado".into()))?;
+    let info = telegram::get_me(&token).await?;
+    let _ = bots::remember_identity(&state.db, &bot.id, &info).await;
+    let allowlist = bots::parse_allowlist(&bot.allowlist_json);
+    let targets = bots::resolve_bot_recipients(&state.db, &bot.id, &allowlist).await?;
     if targets.is_empty() {
-        let running = state.telegram.is_running().await;
-        let reason = if !config.enabled {
-            "A integração está desabilitada: marque “habilitar integração Telegram” e salve."
-        } else if !running {
-            "O bot está parado: clique em “Iniciar bot” para começar o long polling."
-        } else {
-            "O bot está ativo, mas ainda não recebeu uma mensagem deste usuário. Envie /start pelo celular usando exatamente o @username da allowlist."
-        };
-        return Err(AppError::BadRequest(format!(
-            "nenhum chat conhecido na allowlist. {reason}"
-        )));
+        return Err(AppError::BadRequest(
+            "nenhum chat conhecido na allowlist. Envie /start pelo celular e autorize o chat."
+                .into(),
+        ));
     }
     let message = "OpenDesk conectado. Envie uma mensagem para conversar com o agente.";
     for target in &targets {
@@ -118,6 +229,6 @@ pub async fn test(State(state): State<Arc<AppState>>) -> AppResult<Json<serde_js
     }
     Ok(Json(serde_json::json!({
         "sent": targets.len(),
-        "bot": bot,
+        "bot": info,
     })))
 }
