@@ -170,6 +170,30 @@ impl RestClient {
             .ok_or_else(|| anyhow::anyhow!("OpenCode generate response had no text: {value}"))
     }
 
+    /// Switches the model of an existing session. OpenCode rejects sessions
+    /// created without `model` falling back to its own global default, which
+    /// may differ from the workspace router model (and be unreachable).
+    pub async fn switch_model(&self, session_id: &str, model: &ModelRefDto) -> Result<()> {
+        let payload = model
+            .to_payload()
+            .ok_or_else(|| anyhow::anyhow!("modelo inválido para sessão"))?;
+        let response = self
+            .request(
+                reqwest::Method::POST,
+                &format!("/api/session/{session_id}/model"),
+            )
+            .json(&serde_json::json!({ "model": payload }))
+            .send()
+            .await
+            .context("could not switch OpenCode session model")?;
+        let status = response.status();
+        if !status.is_success() {
+            let body = response.text().await.unwrap_or_default();
+            anyhow::bail!("OpenCode session model switch failed ({status}): {body}");
+        }
+        Ok(())
+    }
+
     pub async fn prompt(&self, session_id: &str, text: &str) -> Result<Value> {
         let response = self
             .request(

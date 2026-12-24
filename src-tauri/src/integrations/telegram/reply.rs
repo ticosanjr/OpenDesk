@@ -34,19 +34,22 @@ pub(super) async fn run_chat_reply(state: Arc<AppState>, request: ReplyRequest) 
         context_id,
     } = request;
     let typing = TypingGuard::start(token.clone(), chat_id.clone());
-    let progress = tokio::spawn({
+    let progress = ProgressGuard(tokio::spawn({
         let token = token.clone();
         let chat_id = chat_id.clone();
         async move {
             loop {
                 tokio::time::sleep(Duration::from_secs(120)).await;
-                let _ = send_text(&token, &chat_id, "Ainda estou trabalhando…").await;
+                if let Err(error) = send_text(&token, &chat_id, "Ainda estou trabalhando…").await
+                {
+                    tracing::warn!(error = %error, chat_id = %chat_id, "Telegram progress message failed");
+                }
             }
         }
-    });
+    }));
     let thread_id = thread.id.clone();
     let result = chat::send_message_with_context(&state, thread, &content, Some(&context)).await;
-    progress.abort();
+    drop(progress);
     if let Some(context_id) = context_id
         && let Ok(updated) = opendesk_storage::repos::chat::get_thread(&state.db, &thread_id).await
     {
@@ -61,19 +64,20 @@ pub(super) async fn run_chat_reply(state: Arc<AppState>, request: ReplyRequest) 
         .await;
     }
     drop(typing);
-    match result {
-        Ok(reply) => {
-            let _ = send_reply(&token, &chat_id, message_id, &reply.assistant.content).await;
-        }
-        Err(error) => {
-            let _ = send_reply(
-                &token,
-                &chat_id,
-                message_id,
-                &format!("Não consegui responder agora: {error}"),
-            )
-            .await;
-        }
+    let text = match result {
+        Ok(reply) => reply.assistant.content,
+        Err(error) => format!("Não consegui responder agora: {error}"),
+    };
+    if let Err(error) = send_reply(&token, &chat_id, message_id, &text).await {
+        tracing::warn!(error = %error, chat_id = %chat_id, "Telegram reply failed");
+    }
+}
+
+struct ProgressGuard(tokio::task::JoinHandle<()>);
+
+impl Drop for ProgressGuard {
+    fn drop(&mut self) {
+        self.0.abort();
     }
 }
 

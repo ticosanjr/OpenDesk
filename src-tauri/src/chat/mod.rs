@@ -31,7 +31,12 @@ pub struct ChatAttachmentMeta {
     pub source: Option<String>,
 }
 
+mod context;
+mod model;
 mod parse;
+
+pub use context::channel_context_with;
+use model::resolve_chat_model;
 
 mod memory;
 pub(crate) use memory::chat_memory_bodies;
@@ -41,7 +46,6 @@ use parse::*;
 mod chat_turn;
 use chat_turn::wait_for_turn;
 
-#[cfg(test)]
 #[cfg(test)]
 mod chat_tests;
 
@@ -89,6 +93,9 @@ pub async fn send_message_with_metadata(
         )
     })?;
 
+    let resolved_model = resolve_chat_model(state, &thread).await;
+    let model_ref = resolved_model.as_deref().and_then(parse_model_ref);
+    let mut session_created = false;
     let mut session_id = match thread.opencode_session_id.clone() {
         Some(session_id) => session_id,
         None => {
@@ -97,16 +104,29 @@ pub async fn send_message_with_metadata(
                     &workspace.root_path,
                     &thread.title,
                     &thread.agent,
-                    thread.model.as_deref().and_then(parse_model_ref),
+                    model_ref.clone(),
                 )
                 .await
                 .map_err(|error| {
                     AppError::Daemon(format!("could not create chat session: {error:#}"))
                 })?;
             chat::update_session(&state.db, &thread.id, &session_id).await?;
+            session_created = true;
             session_id
         }
     };
+    if !session_created
+        && let Some(model) = model_ref.as_ref()
+        && let Err(error) = client.switch_model(&session_id, model).await
+    {
+        let message = format!("{error:#}");
+        if !is_missing_session_error(&message) {
+            return Err(AppError::Daemon(format!(
+                "não foi possível usar o modelo {} na sessão: {message}",
+                resolved_model.as_deref().unwrap_or("")
+            )));
+        }
+    }
 
     let started = Instant::now();
     let started_at = Utc::now().to_rfc3339();
@@ -117,7 +137,7 @@ pub async fn send_message_with_metadata(
             thread_id: thread.id.clone(),
             source: thread.source.clone(),
             agent: thread.agent.clone(),
-            model: thread.model.clone(),
+            model: resolved_model.clone(),
             user_content: content.to_string(),
         },
     )
@@ -190,6 +210,14 @@ pub async fn send_message_with_metadata(
         .unwrap_or(30)
         .clamp(1, 180);
     let turn_timeout = Duration::from_secs(timeout_minutes * 60);
+    let retry_seconds = settings::get(&state.db, "chat_provider_retry_seconds")
+        .await
+        .ok()
+        .flatten()
+        .and_then(|value| value.as_u64())
+        .unwrap_or(60)
+        .clamp(5, 600);
+    let retry_grace = Duration::from_secs(retry_seconds);
     let mut prompt_message = Value::Null;
     let prompt_result = async {
         // Subscribe before prompting so an immediate terminal event cannot be
@@ -209,7 +237,7 @@ pub async fn send_message_with_metadata(
                         &workspace.root_path,
                         &thread.title,
                         &thread.agent,
-                        thread.model.as_deref().and_then(parse_model_ref),
+                        model_ref.clone(),
                     )
                     .await
                     .map_err(|error| format!("could not recreate chat session: {error:#}"))?;
@@ -231,6 +259,7 @@ pub async fn send_message_with_metadata(
                     since_ms,
                     cancel,
                     session_events.take(),
+                    retry_grace,
                     turn_timeout,
                 )
                 .await
@@ -242,6 +271,7 @@ pub async fn send_message_with_metadata(
                     since_ms,
                     &CancellationToken::new(),
                     session_events.take(),
+                    retry_grace,
                     turn_timeout,
                 )
                 .await
@@ -445,32 +475,4 @@ pub async fn send_message_with_metadata(
         run_id,
         turn_id: turn.map(|turn| turn.id),
     })
-}
-
-/// Operational context prepended to every channel prompt. Telegram, Signal and
-/// the desktop chat share one vocabulary so the agent always knows where it is
-/// and how to send a workspace file back to the user.
-pub fn channel_context_with(
-    templates: &opendesk_engine::dsh_router::prompt_templates::PromptTemplates,
-    source: &str,
-    workspace_id: &str,
-    thread_id: &str,
-) -> String {
-    let external = matches!(source.to_ascii_lowercase().as_str(), "telegram" | "signal");
-    let file_hint = if external {
-        format!(
-            "Para enviar um arquivo do workspace ao usuário, chame a ferramenta MCP `chat_send_file` com thread_id `{thread_id}` e o caminho relativo. Quando o usuário pedir um arquivo, envie-o; não diga que não consegue anexar.\n"
-        )
-    } else {
-        String::new()
-    };
-    opendesk_engine::dsh_router::prompt_templates::render(
-        &templates.chat_channel,
-        &[
-            ("source", source),
-            ("workspace_id", workspace_id),
-            ("thread_id", thread_id),
-            ("file_hint", &file_hint),
-        ],
-    )
 }

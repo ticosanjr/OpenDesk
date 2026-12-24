@@ -96,6 +96,18 @@ async fn mock_server() -> (String, tokio::task::JoinHandle<()>) {
             post(|| async { Json(serde_json::json!({ "data": { "id": "msg-user" } })) }),
         )
         .route(
+            "/api/session/{id}/model",
+            post(|Json(body): Json<Value>| async move {
+                if body.pointer("/model/providerID").and_then(Value::as_str) == Some("opencode-go")
+                    && body.pointer("/model/id").and_then(Value::as_str) == Some("glm-5.3")
+                {
+                    StatusCode::NO_CONTENT.into_response()
+                } else {
+                    StatusCode::BAD_REQUEST.into_response()
+                }
+            }),
+        )
+        .route(
             "/api/session/{id}/interrupt",
             post(|| async { StatusCode::NO_CONTENT }),
         )
@@ -180,6 +192,13 @@ async fn exercises_the_v2_rest_surface_with_basic_auth() {
         .await
         .expect("session");
     assert_eq!(session, "ses-1");
+    client
+        .switch_model(
+            &session,
+            &ModelRefDto::parse("opencode-go/glm-5.3").expect("model"),
+        )
+        .await
+        .expect("switch model");
     client.prompt(&session, "oi").await.expect("prompt");
     client.interrupt(&session).await.expect("interrupt");
     client.wait_session(&session).await.expect("wait");

@@ -1,6 +1,6 @@
 [package]
 name = "opendesk-recipes"
-version = "2.1.0"
+version = "2.1.1"
 description = "OpenDesk recipes: parser, DAG and HITL flow"
 edition = "2024"
 license = "MIT"
